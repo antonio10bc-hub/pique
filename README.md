@@ -18,7 +18,7 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/texts.js`: todo lo que se le dice al jugador en cada momento.
 - `js/final.js`: el fin de partida (cartel, recuento y podio) en cada pantalla, con el confeti de `js/confeti.js`.
 - `js/mar-temas.js`: los colores del mar de cada ronda (solo aspecto). `js/compartir.js`: la imagen del podio.
-- Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
+- Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes, solo en la primera ronda de la sala), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
 - `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
 - `js/app.js`: pantallas y mando. `js/audio.js`: sonido sintetizado.
 

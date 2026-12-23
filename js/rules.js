@@ -43,9 +43,9 @@ const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const newCode = (rnd = Math.random) => Array.from({ length: 5 }, () => ABC[rnd() * ABC.length | 0]).join('');
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
-// RITMO de la ronda: empieza en calma (solo peces) y acaba en fiebre (muchos más peces y puntos dobles)
+// RITMO de la ronda: la primera de la sala empieza en calma (solo peces; al repetir ya saben jugar) y todas acaban en fiebre (muchos más peces y puntos dobles)
 export const CALM = 10, FEVER = 15;
-export const stage = room => room.phase !== 'play' ? '' : room.left <= FEVER ? 'fiebre' : room.left > room.dur - CALM ? 'calma' : '';
+export const stage = room => room.phase !== 'play' ? '' : room.left <= FEVER ? 'fiebre' : !room.again && room.left > room.dur - CALM ? 'calma' : '';
 // ayuda secreta al último: 0 si no hace falta, hasta 1 si va a 12 puntos o más del primero. Le salen más peces buenos y más sabotajes. No se avisa.
 export function luck(room, id) { const L = room.players.filter(p => p.on || p.bot), p = L.find(q => q.id === id); if (!p || L.length < 2) return 0; const s = L.map(q => q.score), gap = Math.max(...s) - p.score; return p.score > Math.min(...s) || gap < 4 ? 0 : Math.min(1, gap / 12); }
 export const mood = (room, id) => ({ stage: stage(room), luck: luck(room, id) });
@@ -56,7 +56,7 @@ export function pickKind(sab = 'normal', rnd = Math.random, n = 4, m = {}) {   /
   const f = SABF[sab] ?? 1, u = m.luck || 0, w = k => { const c = CATCH[k]; return c.w * (c.sab ? m.stage === 'calma' ? 0 : f * (1 + u * .5) : c.all ? m.stage ? 0 : Math.min(1, 4 / n) : c.pts > 1 ? 1 + u : 1 - u * .5); }, ks = Object.keys(CATCH); let r = rnd() * ks.reduce((a, k) => a + w(k), 0);
   for (const k of ks) if ((r -= w(k)) <= 0) return k; return ks[0];
 }
-export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, reto: null, sea: '' });
+export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, reto: null, again: false, sea: '' });
 const fresh = () => ({ hit: 0, got: 0, snap: 0, kg: 0, k: '' });   // para los premios: sabotajes hechos y recibidos, sedales rotos y mejor captura
 export const ranking = room => [...room.players].sort((a, b) => b.score - a.score || b.n - a.n);
 const find = (room, id) => room.players.find(p => p.id === id);
@@ -72,7 +72,7 @@ export const leave = (room, id) => { room.players = room.players.filter(p => p.i
 export function start(room) {
   room.players = room.players.filter(p => p.on || p.bot); if (room.players.length < MIN) return false;
   for (const p of room.players) Object.assign(p, { score: 0, n: 0, ammo: null, last: 0, st: fresh() });
-  Object.assign(room, { phase: 'count', left: 3.6, evs: [], evq: [], reto: null, sea: nextSea(room.sea) }); return true;
+  Object.assign(room, { phase: 'count', left: 3.6, evs: [], evq: [], reto: null, again: !!room.sea, sea: nextSea(room.sea) }); return true;
 }
 // devuelve true si la captura vale. now en ms: nadie saca dos cosas en menos de medio segundo
 export function land(room, id, k, now) {
