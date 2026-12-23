@@ -38,7 +38,7 @@
 </section>
 
 <section id="v-play">
-  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div></div><div id="time"></div><button class="gear" id="out" data-quit aria-label="Salir de la partida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M10 12h10M16 7.5l4.5 4.5-4.5 4.5"/></svg></button><ul id="feed"></ul><div id="big"></div>
+  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div></div><div id="time"></div><div id="mode"></div><button class="gear" id="out" data-quit aria-label="Salir de la partida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M10 12h10M16 7.5l4.5 4.5-4.5 4.5"/></svg></button><ul id="feed"></ul><div id="big"></div>
   <div id="chest" hidden><span>Quedan</span><b id="ch-n"></b><span id="ch-l"></span><div class="bar"><i id="ch-b"></i></div><small id="ch-s"></small></div>
   <div id="foot">
   <div id="ammo" class="card" hidden><b id="ammo-t"></b><p id="ammo-s"></p><div id="ammo-l"></div></div>
@@ -48,9 +48,10 @@
 
 <section id="v-end" class="view">
   <h2 id="win" aria-live="polite"></h2>
+  <div id="prize" aria-live="polite" hidden></div>
   <ol id="tally"></ol>
   <ol id="podium"></ol><ol id="rest"></ol>
-  <div id="after"><p id="endwait">Espera a que siga el anfitrión</p><button id="again" class="btn gold big">¡Otra ronda!</button><div class="acts"><button id="tolobby" class="btn olive">Volver a la sala</button><button class="btn warm" data-quit>Salir</button></div></div>
+  <div id="after"><p id="endwait">Espera a que siga el anfitrión</p><button id="again" class="btn gold big">¡Otra ronda!</button><div class="acts"><button id="foto" class="btn olive">Compartir</button><button id="tolobby" class="btn warm">A la sala</button><button class="btn warm" data-quit>Salir</button></div></div>
   <canvas id="confeti" aria-hidden="true"></canvas>
 </section>
 <div id="settings" class="overlay" hidden><div class="card set" role="dialog" aria-label="Ajustes"><h2>Ajustes</h2>

@@ -32,7 +32,7 @@ export function quit() { net.disconnect(); store(KEY + '.ses', null); Object.ass
 
 // lo que hace este jugador
 export const act = {
-  land: k => send({ type: 'CATCH', k }), attack: to => send({ type: 'ATTACK', to }), pass: to => send({ type: 'PASS', to }), taps: (ev, n) => send({ type: 'TAPS', ev, n }),
+  land: k => send({ type: 'CATCH', k }), attack: to => send({ type: 'ATTACK', to }), pass: to => send({ type: 'PASS', to }), snap: () => send({ type: 'SNAP' }), taps: (ev, n) => send({ type: 'TAPS', ev, n }),
   start: () => { if (S.host && R.start(S.room)) { bots.clear(); push(); } }, lobby: () => { if (S.host) { S.room.phase = 'lobby'; push(); } },
   bot: () => { if (S.host && R.addBot(S.room)) push(); }, kick: id => { if (S.host && id !== S.id) { R.leave(S.room, id); push(); } },
   set: (k, v) => { if (S.host) { S.room[k] = v; push(); } },
@@ -46,6 +46,7 @@ function serve(m) {   // solo anfitrión
   else if (m.type === 'ATTACK') { const fx = R.attack(r, m.from, m.to); if (fx) { net.broadcast({ type: 'FX', fx }); push(); cb.fx?.(fx); } }
   else if (m.type === 'PASS') { if (R.pass(r, m.from, m.to)) push(); }
   else if (m.type === 'TAPS') { if (R.taps(r, m.from, m.ev, m.n)) dirty = true; }   // van muchos: se cuentan todos juntos en loop
+  else if (m.type === 'SNAP') { if (R.snapped(r, m.from)) dirty = true; }
   else if (m.type === 'LEAVE') { R.leave(r, m.from); push(); }
 }
 function onMessage(m) {

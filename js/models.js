@@ -14,10 +14,11 @@ export const solid = (geo, mat = toon) => { const m = new THREE.Mesh(geo, mat); 
 
 // SILUETA: la misma para todo, solo cambia el largo. Una sola capa de cuadros, para que la sombra salga lisa; se dibuja sobre el agua y bajo la caña
 const SV = 'uniform float uT, uL; void main(){ vec3 p = position; float k = .5 - p.z / uL; p.x += sin(uT - k * 3.2) * k * k * uL * .13; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }';
+export const SIL = { value: new THREE.Color(0x031c38) };   // color de las siluetas, el mismo para todas: cambia con el mar
 export function shadow(len) {
   const s = .15, P = []; for (let z = -len / 2 + s / 2; z < len / 2; z += s) { const k = z / len + .5, w = len * (k < .2 ? .15 - k * .55 : .19 * Math.sqrt(Math.max(0, 1 - ((k - .62) / .42) ** 2)) + (k > .52 && k < .64 ? .07 : 0)), n = Math.max(1, Math.round(w / s)); for (let i = -n; i < n; i++) { const a = i * s, b = a + s, c = z - s / 2, d = z + s / 2; P.push(a, 0, c, a, 0, d, b, 0, d, a, 0, c, b, 0, d, b, 0, c); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uL: { value: len }, uA: { value: 0 } }, vertexShader: SV, fragmentShader: 'uniform float uA; void main(){ gl_FragColor = vec4(.01, .11, .22, uA * .8); }', depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uL: { value: len }, uA: { value: 0 }, uC: SIL }, vertexShader: SV, fragmentShader: 'uniform float uA; uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, uA * .8); }', depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   m.renderOrder = 1; m.frustumCulled = false; return m;
 }
 

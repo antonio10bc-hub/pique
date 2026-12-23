@@ -1,7 +1,8 @@
 // ESCENA: solo el mar y la caña, vistos casi desde arriba y pintados a baja resolución con contorno de tinta como en Drift Flip.
 import * as THREE from 'three';
 import { createSea, U, W, waveH } from './sea.js';
-import { solid, geo, boxGeo, shadow } from './models.js';
+import { solid, geo, boxGeo, shadow, SIL } from './models.js';
+import { tema } from './mar-temas.js';
 import { createActors } from './actors.js';
 THREE.ColorManagement.enabled = false;
 
@@ -13,6 +14,9 @@ export function createScene(canvas) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 400); scene.add(cam);
   const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, hemi); sun.color.setHex(0xfff0d0); sun.intensity = 2.5; sun.position.set(-25, 60, 30); hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0x6fc8c0); hemi.intensity = 1.7;
   const sea = createSea(scene);
+  // mar de cada ronda: los colores pasan poco a poco de uno a otro
+  let look = null, mix = 0; const tint = new THREE.Color(), WATER = ['uAbyss', 'uDeep', 'uMid', 'uLight', 'uFoam'];
+  const blend = k => { const to = (c, h) => c.lerp(tint.setHex(h), k); WATER.forEach((u, i) => to(U[u].value, look.agua[i])); to(SIL.value, look.pez); to(sun.color, look.sol[0]); to(hemi.color, look.cielo[0]); sun.intensity += (look.sol[1] - sun.intensity) * k; hemi.intensity += (look.cielo[1] - hemi.intensity) * k; };
 
   // caña (seis tramos que se doblan) y sedal
   const rod = new THREE.Group(); cam.add(rod); const segs = []; let at = rod;
@@ -45,6 +49,7 @@ export function createScene(canvas) {
   const api = {
     THREE, scene, cam, bob, waveH, U, menu: 1, broken: false, storm: 0, cold: 0, shake: 0, lift: 0, push: 0, bare: false, lineTo: null, bend: 0, halfW: 9,
     resize() { const w = innerWidth, h = innerHeight, H = Math.round(Math.min(h, h > w ? 560 : 420)), X = Math.round(H * w / h); gl.setSize(X, H, false); rt.setSize(X, H); post.uniforms.px.value.set(1 / X, 1 / H); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 66 : 54; cam.updateProjectionMatrix(); api.halfW = Math.min(11, Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 13); rod.position.set(Math.min(1.3, cam.aspect * 1.05), -1.25, -2.3); },
+    sea(k) { const t = tema(k); if (t === look) return; const first = !look; look = t; mix = 3; if (first) blend(1); },
     rod(c) { const n = parseInt(c.slice(1), 16); if (n !== colour) paint(colour = n); },
     pick(x, y) { ray.setFromCamera(M.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return ray.ray.intersectPlane(plane, V) ? { x: Math.max(-api.halfW, Math.min(api.halfW, V.x)), z: Math.max(-18, Math.min(-1, V.z)) } : { x: 0, z: -14 }; },
     toScreen(x, y, z) { V.set(x, y, z).project(cam); return [(V.x * .5 + .5) * innerWidth, (.5 - V.y * .5) * innerHeight]; },
@@ -58,6 +63,7 @@ export function createScene(canvas) {
       const m = solid(geo(k)), b = new THREE.Box3().setFromObject(m).getSize(V2), front = FRONT.includes(k), w = front ? Math.max(b.x, b.y) : Math.max(b.y, b.z, b.x * .6); m.userData.yaw = front ? .25 : k === 'barco' ? 1 : Math.PI / 2 - .35; m.scale.setScalar(Math.min(1.3, (SHOW[k] || 2) / w));
       if (k === 'dorado') { const r = m.userData.rays = new THREE.Mesh(geo('rayos'), RAYS); r.renderOrder = 2; r.position.set(.7, .1, -.1); r.scale.setScalar(.8); m.material = SHINE; m.add(r); } return m; },
     frame(dt, t) {
+      if (mix > 0) { mix -= dt; blend(mix > 0 ? Math.min(1, dt * 2.2) : 1); }
       const fz = U.uFrost; fz.value = Math.max(0, Math.min(1, fz.value + dt * (api.cold ? 1.5 : -2.6))); if (!fz.value) for (const h of U.uHole.value) h.z = 0;
       W.t += dt * (1 - fz.value); W.amp += (.42 + api.storm * 1.15 - W.amp) * Math.min(1, dt * 1.6); U.uStorm.value += (api.storm - U.uStorm.value) * Math.min(1, dt * 2);
       for (const r of U.uRip.value) { r.z += dt; if (r.z > 2) r.w = 0; }

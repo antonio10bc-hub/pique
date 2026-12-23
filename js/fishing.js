@@ -4,10 +4,10 @@
 import { CATCH, SIZE, pickKind, nextArrival, strain } from './rules.js';
 const R = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, ZN = -2.5, ZF = -14.5;
 export function createFishing(sc, on) {
-  const F = [], B = sc.bob.position, T3 = sc.THREE, V = new T3.Vector3(), HQ = new T3.Quaternion(), E = new T3.Euler(); const L = { ten: 0, vel: 0, over: 0 }, slack = () => { L.ten = L.vel = L.over = 0; }; let st = 'idle', t = 0, to = null, from = null, cur = null, hold = false, prog = 0, pull = false, pt = 0, sab = 'normal', many = 4, start = null, up = null, next = { wait: 1, n: 1 };
+  const F = [], B = sc.bob.position, T3 = sc.THREE, V = new T3.Vector3(), HQ = new T3.Quaternion(), E = new T3.Euler(); const L = { ten: 0, vel: 0, over: 0 }, slack = () => { L.ten = L.vel = L.over = 0; }; let st = 'idle', t = 0, to = null, from = null, cur = null, hold = false, prog = 0, pull = false, pt = 0, sab = 'normal', many = 4, start = null, up = null, next = { wait: 1, n: 1 }, fever = false;
   const drop = f => { sc.scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); F.splice(F.indexOf(f), 1); };
   function spawn() {   // aparece subiendo del fondo, siempre a la vista
-    const k = pickKind(sab, Math.random, many), zs = CATCH[k].sizes, q = SIZE[zs[Math.random() * zs.length | 0]], m = sc.shadow(q.len);
+    const k = pickKind(sab, Math.random, many, on.mood?.()), zs = CATCH[k].sizes, q = SIZE[zs[Math.random() * zs.length | 0]], m = sc.shadow(q.len);
     sc.scene.add(m); F.push({ k, q, m, x: R(-.8, .8) * sc.halfW, z: R(ZF, ZN), a: R(0, TAU), w: R(0, 9), s: 'swim', life: R(9, 15), al: 0 });
   }
   const set = s => { st = s; t = 0; }, turn = (f, w, k) => { f.a += Math.atan2(Math.sin(w - f.a), Math.cos(w - f.a)) * Math.min(1, k); };
@@ -33,10 +33,10 @@ export function createFishing(sc, on) {
     },
     release() { hold = false; },
     step(dt, time) {
-      t += dt; const rough = sc.storm;   // con temporal pican menos, hay menos tiempo para reaccionar, tiran más y se recoge más despacio
-      if (next.n < 1 && !F.some(f => f.s !== 'flee' && f.life > 0)) next = nextArrival(); if (next.n > 0 && (next.wait -= dt) <= 0) { spawn(); next.n--; next.wait = R(.4, 1.6); }   // si vienen varios, llegan escalonados
+      t += dt; const rough = sc.storm, hot = on.mood?.().stage === 'fiebre'; if (hot && !fever) next = { wait: .1, n: 3 }; fever = hot;   // con temporal pican menos, hay menos tiempo para reaccionar, tiran más y se recoge más despacio
+      if (next.n < 1 && F.filter(f => f.s !== 'flee' && f.life > 0).length < (hot ? 4 : 1)) next = nextArrival(Math.random, hot); if (next.n > 0 && (next.wait -= dt) <= 0) { spawn(); next.n--; next.wait = hot ? R(.15, .5) : R(.4, 1.6); }   // si vienen varios, llegan escalonados
       for (let i = F.length; i--;) { const f = F[i], q = f.q; f.w += dt; const dx = B.x - f.x, dz = B.z - f.z, d = Math.hypot(dx, dz) || 1; let sp = q.sp, vis = 1;
-        if (st === 'wait' && !cur && t > .35 && f.s === 'swim' && f.life > 0 && d < 5 && Math.random() < dt * (1.8 - rough)) { cur = f; f.s = 'come'; f.nib = R(.2, 1.3); }
+        if (st === 'wait' && !cur && t > .35 && f.s === 'swim' && f.life > 0 && d < 5 && Math.random() < dt * (1.8 - rough) * (hot ? 2.2 : 1)) { cur = f; f.s = 'come'; f.nib = R(.2, 1.3); }
         const mouth = q.len * .5 + .15;   // es el morro, y no el centro, lo que llega al corcho
         if (f.s === 'come') { if (cur !== f) f.s = 'swim'; else { turn(f, Math.atan2(dx, dz), dt * 6); sp = d > mouth ? Math.max(1.8, sp * 1.5) : 0; if (d <= mouth + .1 && st === 'wait') { f.nib -= dt; if (f.nib <= 0) { on.bite?.(); sc.ripple(B.x, B.z, .5); sc.splash(B.x, B.y, B.z, 10, 3); set('bite'); } } } }
         else if (f.s === 'flee') { sp = 7; vis = 0; }

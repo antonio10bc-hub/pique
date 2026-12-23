@@ -17,6 +17,8 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/sea.js`: mar abierto en dos capas de bloques, el agua honda y una superficie translúcida con oleaje; las siluetas van entre las dos. `js/scene.js` y `js/models.js`: cámara, caña, siluetas y lo que se pesca.
 - `js/texts.js`: todo lo que se le dice al jugador en cada momento.
 - `js/final.js`: el fin de partida (cartel, recuento y podio) en cada pantalla, con el confeti de `js/confeti.js`.
+- `js/mar-temas.js`: los colores del mar de cada ronda (solo aspecto). `js/compartir.js`: la imagen del podio.
+- Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
 - `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
 - `js/app.js`: pantallas y mando. `js/audio.js`: sonido sintetizado.
 

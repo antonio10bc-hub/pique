@@ -1,5 +1,5 @@
 // Sonido, todo sintetizado: el mar, el carrete, los golpes de agua, los sabotajes y una música que se anima en la partida.
-let ac, out, lp, mus, reel = 0, sea, nb, on = true, next = 0, step = 0, live = false;
+let ac, out, lp, mus, reel = 0, sea, nb, on = true, next = 0, step = 0, live = false, hot = false;
 try { on = localStorage.getItem('pique.snd') !== '0'; } catch {}
 const loop = (f, q, type) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(out); s.start(); return { g: g.gain, f: fl.frequency }; };
 export const A = {
@@ -13,7 +13,7 @@ export const A = {
   },
   toggle() { on = !on; try { localStorage.setItem('pique.snd', on ? 1 : 0); } catch {} if (ac) out.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .02); return on; },
   hold(p) { if (ac) p ? ac.suspend() : ac.resume(); },
-  play(v) { live = v; },
+  play(v) { live = v; hot = false; }, fever() { hot = true; const t = ac ? ac.currentTime : 0; for (let i = 0; i < 6; i++) this.tone(440 * 2 ** (i * 2 / 12), .12, .18, 'square', undefined, t + i * .06); },
   tone(f, d = .15, v = .2, type = 'triangle', to = f, at = 0, bus) { if (!ac) return; const t = Math.max(ac.currentTime, at), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(bus || out); o.start(t); o.stop(t + d + .02); },
   noise(f, d, v, type = 'lowpass', to = f, at = 0, bus) { if (!ac) return; const t = Math.max(ac.currentTime, at), s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; fl.type = type; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(fl).connect(g).connect(bus || out); s.start(t, Math.random()); s.stop(t + d); },
   cast() { this.noise(700, .28, .2, 'bandpass', 2800); }, plop() { this.tone(520, .12, .22, 'sine', 190); this.noise(1800, .12, .12, 'lowpass', 500); },
@@ -33,7 +33,7 @@ export const A = {
     if (!ac || ac.state !== 'running') return; const t = ac.currentTime;
     if (pull && t > reel) { reel = t + .1 - pull * .055; this.tone(900 + pull * 500, .025, .07, 'square'); }
     sea.g.setTargetAtTime(.04 + storm * .16, t, .3); sea.f.setTargetAtTime(600 - storm * 250, t, .3); if (next < t) next = t + .05;
-    const near = 0, sp = 60 / (live ? 118 : 96) / 4, ROOT = [0, 5, -3, 7], PEN = [0, 4, 7, 9, 12, 16, 19];
+    const near = 0, sp = 60 / (hot ? 152 : live ? 118 : 96) / 4, ROOT = [0, 5, -3, 7], PEN = [0, 4, 7, 9, 12, 16, 19];
     while (next < t + .12) { const bar = step >> 4, s = step & 15, r = 110 * 2 ** (ROOT[bar & 3] / 12);
       if ([0, 3, 6, 10, 13].includes(s)) this.tone(r, .2, .34, 'triangle', r, next, mus);
       if ((s * 7 + bar * 3) % 5 < 2 + (bar & 1)) this.tone(r * 4 * 2 ** (PEN[(s * 3 + bar * 2) % 7] / 12), .24, .15, 'sine', undefined, next, mus);

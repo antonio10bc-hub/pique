@@ -5,8 +5,10 @@ const CROWN = '<svg class="crown" viewBox="0 0 11 8" shape-rendering="crispEdges
 const STOP = 2.1, TICKS = 3, REST = .7, RISE = .65;   // segundos: cartel, recuento como mucho, suspense y entre escalón y escalón
 const plural = n => `${n} ${n === 1 ? 'pez' : 'peces'}`;
 import { createConfetti } from './confeti.js';
-export function createFinal(sc, A, rank) {
-  const box = $('v-end'), conf = createConfetti($('confeti')); let stage = '', t = 0, L = [], me = '', shown = -1, len = 0, up = 0, rows = [], clock = 0;
+import { awards } from './rules.js';
+export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN.replace('crown', 'mini')}${+n}</i>` : '';
+export function createFinal(sc, A, rank, ready = () => {}) {
+  const box = $('v-end'), conf = createConfetti($('confeti')); let stage = '', t = 0, L = [], me = '', shown = -1, len = 0, up = 0, rows = [], clock = 0, prizes = [], turn = -1, done = 0;
   const top = () => L[0]?.score || 0, place = p => 1 + L.filter(q => q.score > p.score).length;
   const to = s => { stage = box.dataset.s = s; t = 0; };
   function count() {   // en el orden de la sala, para no chivar quién gana
@@ -17,15 +19,16 @@ export function createFinal(sc, A, rank) {
   function podium(now) {
     to('podium'); up = 0; const first = L.filter(p => p.score === top()), P = L.slice(0, 3), order = P.length === 3 ? [P[1], P[0], P[2]] : P;
     $('win').textContent = !top() ? '¡Nadie ha pescado nada!' : first.length > 1 ? '¡Empate!' : first[0].id === me ? '¡Has ganado!' : `¡Gana ${first[0].name}!`;
-    $('podium').innerHTML = order.map(p => { const n = place(p); return `<li class="p${n} ${p.id === me ? 'me' : ''}" data-n="${P.indexOf(p)}" style="--c:${p.color}">${n === 1 && top() ? CROWN : ''}<span>${esc(p.name)}</span><div><em>${n}º</em><b>${p.score}</b><small>${plural(p.n)}</small></div></li>`; }).join('');
-    $('rest').innerHTML = L.slice(3).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><em>${place(p)}º</em><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
+    $('podium').innerHTML = order.map(p => { const n = place(p); return `<li class="p${n} ${p.id === me ? 'me' : ''}" data-n="${P.indexOf(p)}" style="--c:${p.color}">${n === 1 && top() ? CROWN : ''}<span>${esc(p.name)}</span><div><em>${n}º${wins(p.wins)}</em><b>${p.score}</b><small>${plural(p.n)}</small></div></li>`; }).join('');
+    $('rest').innerHTML = L.slice(3).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><em>${place(p)}º</em><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
     if (now) { t = 99; box.classList.add('now'); }
   }
+  function prize(i) { const a = prizes[i], el = $('prize'); turn = i; el.style.setProperty('--c', a.color); el.innerHTML = `<b>${esc(a.t)}</b><span>${esc(a.name)} · ${esc(a.s)}</span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
   const last = () => Math.min(3, L.length);
   return {
     get stage() { return stage; }, get lifting() { return stage === 'stop'; },
     play(room, id, live) {   // live: acaba de terminar delante de mí; si no (he recargado), directamente el podio
-      L = rank(room).map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, n: p.n, at: room.players.indexOf(p) })); me = id; box.classList.remove('now', 'done');
+      L = rank(room).map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, n: p.n, wins: p.wins || 0, at: room.players.indexOf(p) })); prizes = awards(room).map(a => { const p = L.find(q => q.id === a.id); return { ...a, name: p.name, color: p.color }; }); turn = -1; done = 0; $('prize').innerHTML = ''; $('prize').hidden = !prizes.length; me = id; box.classList.remove('now', 'done');
       if (live) { to('stop'); $('win').innerHTML = '¡Se acabó<br>el tiempo!'; A.whistle(); } else podium(true);
     },
     stop() { stage = box.dataset.s = ''; sc.lift = 0; conf.stop(); box.classList.remove('now', 'done'); },
@@ -41,7 +44,8 @@ export function createFinal(sc, A, rank) {
         if (t > .5 + len + REST) podium(false); return;
       }
       const n = Math.min(last(), 1 + Math.floor(t / RISE));   // suben del último al primero
-      while (up < n) { const el = $('podium').querySelector(`[data-n="${last() - 1 - up}"]`); el?.classList.add('up'); up++; if (t < 90) up === last() ? A.end() : A.step(up); if (up === last()) { box.classList.add('done'); if (top()) conf.fire(); } }
+      while (up < n) { const el = $('podium').querySelector(`[data-n="${last() - 1 - up}"]`); el?.classList.add('up'); up++; if (t < 90) up === last() ? A.end() : A.step(up); if (up === last()) { box.classList.add('done'); if (top()) conf.fire(); ready({ L: L.map(p => ({ ...p, place: place(p), peces: plural(p.n) })), prizes }); } }
+      if (up === last() && prizes.length) { done += dt; const i = Math.floor(Math.max(0, done - .5) / 2.8) % prizes.length; if (done > .5 && i !== turn) prize(i); }   // los premios van pasando de uno en uno
       conf.frame(dt);
     },
   };

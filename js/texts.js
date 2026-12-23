@@ -9,9 +9,11 @@ export const choose = k => ({ t: `${CATCH[k].name}: ¿a quién se lo mandas?`, s
 export const PASS = { t: '¡Pásalo antes de que explote!', s: `Toca un nombre. Si te explota, pierdes ${CATCH.globo.prize} puntos.` };
 // sabotajes que no te paran: se avisan aparte, y debajo sigue diciendo cómo pescar
 export const NOTE = { barco: 'Flota: los barcos arrastran tu corcho', temporal: 'Temporal: pican menos y tiran más', gaviota: '¡Una gaviota viene a robarte!', hielo: 'Mar helado', cangrejo: 'Cangrejo en la caña' };
+// aviso fijo bajo el reloj según el momento de la ronda
+export const STAGE = { calma: 'Calma: solo peces', fiebre: '¡Fiebre! ×2' };
 // frase grande, explicación pequeña y estilo. s: { phase, chest, sab, cut, duel, globo, held, st, pull, hold, coming, fish, shown }
 export function guide(s) {
-  if (s.phase !== 'play') return ['Prepárate', 'Gana quien sume más puntos'];
+  if (s.phase !== 'play') return ['Prepárate', s.sea ? `${s.sea}. Gana quien sume más puntos` : 'Gana quien sume más puntos'];
   if (s.chest) return s.chest === 'end' ? ['', ''] : ['¡Toca el cofre!', `Quien dé el último toque gana ${CATCH.cofre.prize} puntos`, 'bite'];
   if (s.duel) return ['¡Toca sin parar!', 'Toca en cualquier sitio, lo más rápido que puedas', 'bite'];
   if (s.sab === 'hielo') return ['¡Rompe el hielo a toques!', 'Toca el mar hasta que se rompa todo'];
