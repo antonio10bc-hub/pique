@@ -16,6 +16,7 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/events.js`: los eventos entre jugadores, en la pantalla de cada uno: duelo de anzuelos, pez globo, reto de la botella y cofre. Los arbitra el anfitrión en `rules.js` (`tickEvents`, `taps`, `pass`).
 - `js/sea.js`: mar abierto en dos capas de bloques, el agua honda y una superficie translúcida con oleaje; las siluetas van entre las dos. `js/scene.js` y `js/models.js`: cámara, caña, siluetas y lo que se pesca.
 - `js/texts.js`: todo lo que se le dice al jugador en cada momento.
+- `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
 - `js/app.js`: pantallas y mando. `js/audio.js`: sonido sintetizado.
 
 ## Añadir un sabotaje

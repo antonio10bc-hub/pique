@@ -5,8 +5,9 @@ import { createSabotage } from './sabotage.js';
 import * as Room from './room.js';
 import * as R from './rules.js';
 import { createEvents } from './events.js';
-import { guide, choose, PASS, NOTE } from './texts.js';
+import { guide, choose, PASS, NOTE, HELP } from './texts.js';
 import { A } from './audio.js';
+import { createHelp } from './ayuda.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
@@ -31,6 +32,8 @@ function drawAmmo() {   // a quién: el sabotaje que has pescado o, si lo tienes
 $('ammo-l').addEventListener('click', e => { const b = e.target.closest('[data-to]'); if (b) fire(b.dataset.to); });
 
 // ---------- pantallas ----------
+let count = 0;
+const waiting = t => { $('list').innerHTML = $('durs').innerHTML = $('sabs').innerHTML = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
 function show(v) { view = v; body.dataset.v = v; }
 const chips = (el, list, val, key, txt = x => x) => el.innerHTML = list.map(x => `<button class="chip ${x === val ? 'on' : ''}" data-k="${key}" data-x="${x}" ${S.host ? '' : 'disabled'}>${txt(x)}</button>`).join('');
 function render(r) {
@@ -40,16 +43,17 @@ function render(r) {
     $('code').textContent = S.code; $('count').textContent = r.players.length;
     $('list').innerHTML = r.players.map(p => `<li class="player-row ${p.on || p.bot ? '' : 'off'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span>${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin conexión</em>'}${S.host && p.id !== S.id ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`).join('');
     chips($('durs'), R.DURS, r.dur, 'dur', x => x + ' s'); chips($('sabs'), Object.keys(R.SABF), r.sab, 'sab', x => x[0].toUpperCase() + x.slice(1));
-    $('bot').hidden = !S.host || r.players.length >= R.MAX; $('start').hidden = !S.host; $('start').disabled = seated.length < R.MIN; $('wait').textContent = S.host ? (seated.length < R.MIN ? 'Invita a alguien o añade un bot para empezar' : 'Cuando estéis todos, pulsa ¡A pescar!') : 'Espera: el anfitrión empieza la partida';
+    $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? 'Falta otro jugador' : '¡A jugar!';
+    if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   }
   if (me) sc.rod(me.color);
-  $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><i></i><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
+  $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
   if (r.phase === 'end') { const k = R.ranking(r), top = k[0], tie = k[1] && k[1].score === top.score; $('win').textContent = tie ? '¡Empate!' : top.id === S.id ? '¡Has ganado!' : `Gana ${top.name}`;
     $('table').innerHTML = k.map((p, i) => `<li class="${p.id === S.id ? 'me' : ''}" style="--c:${p.color}"><em>${i + 1}</em><i></i><span>${esc(p.name)}</span><small>${p.n} ${p.n === 1 ? 'pez' : 'peces'}</small><b>${p.score}</b></li>`).join(''); $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; }
 }
 function onPhase(was) {
   if (phase === 'lobby') { show('lobby'); fish.clear(); sab.clear(); ev.clear(); ammo = null; drawAmmo(); }
-  if (phase === 'count' || phase === 'play') { show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); } }
+  if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); } }
   if (phase === 'end') { ev.clear(); sab.clear(); fish.clear(); ammo = null; drawAmmo(); show('end'); A.end(); }
   A.play(phase === 'play');
 }
@@ -65,18 +69,21 @@ Room.init({
     if (f.to === S.id) { if (!c.ev) sab.hit(f.k, f.got); if (f.k !== 'gaviota') pop('¡' + c.name + '!', `${n(f.from)} ${c.verb}`); buzz([80, 40, 80]); }
   },
 });
-function goHome() { ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); A.play(false); }
+function goHome() { settings(false); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); A.play(false); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
 $('create').onclick = () => { A.start(); A.hook(); phase = ''; Room.create(nameOf()); };
-$('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return say('El código tiene 5 letras o números'); phase = ''; $('code').textContent = c; $('list').innerHTML = ''; $('durs').innerHTML = $('sabs').innerHTML = ''; $('count').textContent = '…'; $('bot').hidden = $('start').hidden = true; $('wait').textContent = 'Buscando la sala…'; show('lobby'); Room.enter(nameOf(), c); };
+$('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return say('El código tiene 5 letras o números'); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = $('again').onclick = () => { A.hook(); Room.act.start(); }; $('tolobby').onclick = () => Room.act.lobby(); $('bot').onclick = () => { A.plop(); Room.act.bot(); };
 $('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); });
-for (const b of document.querySelectorAll('[data-quit]')) { let t; const txt = b.textContent; b.onclick = () => { if (view === 'play' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Salir?'; t = setTimeout(() => { b.classList.remove('sure'); b.textContent = txt; }, 2500); return; } clearTimeout(t); b.classList.remove('sure'); b.textContent = txt; Room.quit(); phase = ''; goHome(); }; }
+for (const b of document.querySelectorAll('[data-quit]')) { let t; const txt = b.innerHTML; b.onclick = () => { if (view === 'play' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Salir?'; t = setTimeout(() => { b.classList.remove('sure'); b.innerHTML = txt; }, 2500); return; } clearTimeout(t); b.classList.remove('sure'); b.innerHTML = txt; Room.quit(); phase = ''; goHome(); }; }
 $('share').onclick = async () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); const text = `¡Ven a pescar a Pique! Sala ${S.code}`; try { if (navigator.share) return await navigator.share({ title: 'Pique', text, url: u.href }); await navigator.clipboard.writeText(u.href); say('Enlace copiado'); } catch (e) { if (e?.name !== 'AbortError') say(u.href); } };
-const sndText = () => { $('snd').textContent = A.on ? 'Sonido: sí' : 'Sonido: no'; }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con sonido' : 'Sin sonido'); }; $('snd').onclick = mute; sndText();
+const sndText = () => { $('snd').checked = A.on; }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con sonido' : 'Sin sonido'); }; $('snd').onchange = mute; sndText();
+function settings(on) { $('settings').hidden = !on; $('leave').hidden = view !== 'lobby'; if (on) $('set-x').focus(); }
+$('b-set').onclick = () => settings(true); $('set-x').onclick = () => { settings(false); $('b-set').focus(); }; $('settings').onclick = e => { if (e.target === $('settings')) settings(false); }; addEventListener('keydown', e => { if (e.key === 'Escape') settings(false); });
+const help = createHelp($('info'), HELP, { onOpen: () => A.hook(), onStep: () => A.tick() }); $('b-info').onclick = () => { A.start(); help.open(); };
 { const l = $('sobremesa'), s = l.firstElementChild, t = s.textContent; let q; const off = () => { delete l.dataset.armed; s.textContent = t; };   // sale del juego: pide un segundo toque, como en Cubilete y El Caballero
   l.onclick = e => { clearTimeout(q); if (l.dataset.armed) { q = setTimeout(off, 300); return; } e.preventDefault(); l.dataset.armed = 1; s.textContent = '¿Salir? Toca otra vez'; q = setTimeout(off, 3500); }; }
 addEventListener('storage', e => { if (e.key === 'pique.snd' && A.on !== (e.newValue !== '0')) { A.toggle(); sndText(); } });   // el silencio vale para todas las ventanas abiertas
@@ -114,4 +121,4 @@ const link = R.cleanCode(Q.get('sala')); if (link) $('incode').value = link;
 show('home');
 if (Q.get('crear')) Room.create(Q.get('name') || 'Ana', R.cleanCode(Q.get('crear')));
 else if (Q.get('auto') && link) $('join').requestSubmit();
-else { const s = Room.resume(); if (s) { $('code').textContent = s.code; $('wait').textContent = 'Volviendo a la sala…'; $('start').hidden = $('bot').hidden = true; show('lobby'); } }
+else { const s = Room.resume(); if (s) { $('code').textContent = s.code; waiting('Volviendo a la sala…'); show('lobby'); } }

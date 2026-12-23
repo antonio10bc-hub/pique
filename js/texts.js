@@ -26,3 +26,9 @@ export function guide(s) {
     default: return s.fish ? ['Toca el agua para lanzar', 'Apunta cerca de una silueta'] : ['Agua en calma…', 'Enseguida viene alguno. Puedes lanzar ya'];
   }
 }
+
+// AYUDA «i»: capturas reales del juego en img/ayuda; x, y: dónde se toca, en %
+export const HELP = [
+  ['lanza', 'Toca para lanzar', 80, 57], ['pica', '¿Se hunde? ¡Toca!', 60, 52], ['recoge', 'Mantén para recoger', 28, 58], ['suelta', '¿Tira? ¡Suelta!'],
+  ['puntos', 'Cada pez, puntos'], ['fastidia', 'Fastidia a otro', 28, 77], ['cofre', 'Cofre: ¡todos a tocar!', 50, 66],
+].map(([k, t, x, y]) => ({ img: `img/ayuda/${k}.webp`, t, x, y }));
