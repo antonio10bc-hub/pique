@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2f93c8">
+<title>Pique | Pesca y sabotaje entre amigos</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-v="home">
+<canvas id="c"></canvas>
+
+<section id="v-home" class="view">
+  <header class="brand"><h1>Pique</h1><p>Pesca más que nadie. Y fastidia al resto.</p></header>
+  <div class="sheet">
+    <div class="card"><label class="micro" for="name">Escribe tu nombre</label><input id="name" class="input" maxlength="14" placeholder="Pescador" autocomplete="off" spellcheck="false">
+      <button id="create" class="btn gold big">Crear sala</button><p class="tip">Te damos un código para que entren tus amigos</p></div>
+    <form id="join" class="card"><label class="micro" for="incode">¿Te han pasado un código? Escríbelo aquí</label><div class="row"><input id="incode" class="input code" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn olive">Entrar</button></div></form>
+    <button id="snd" class="link">Sonido: sí</button>
+  </div>
+</section>
+
+<section id="v-lobby" class="view">
+  <header class="brand small"><h1>Pique</h1></header>
+  <div class="sheet">
+    <div class="card head"><div><span class="micro">Pasa este código a tus amigos</span><div id="code" class="bigcode"></div></div><button id="share" class="btn olive">Invitar</button></div>
+    <div class="card"><div class="ch"><span class="micro">Pescadores</span><span class="micro"><b id="count">0</b> de 10</span></div><ul id="list"></ul><button id="bot" class="btn warm block">Añadir bot</button></div>
+    <div class="card opts"><div><span class="micro">Cuánto dura la ronda</span><div id="durs" class="chips"></div></div><div><span class="micro">Cuántos sabotajes salen</span><div id="sabs" class="chips"></div></div></div>
+    <button id="start" class="btn gold big">¡A pescar!</button><p id="wait"></p><p id="net"></p>
+    <div class="card how"><span class="micro">Cómo se juega</span><ol><li>Toca el agua para lanzar cerca de una silueta.</li><li>Cuando el corcho se hunda, toca y mantén pulsado.</li><li>Si el pez tira, suelta. Cuando pare, vuelve a pulsar.</li><li>Si pescas un sabotaje, elige a quién se lo mandas.</li></ol></div>
+    <button class="link" data-quit>Salir de la sala</button>
+  </div>
+</section>
+
+<section id="v-play">
+  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div></div><div id="time"></div><button class="btn warm" id="out" data-quit>Salir</button><ul id="feed"></ul><div id="big"></div>
+  <div id="chest" hidden><span>Quedan</span><b id="ch-n"></b><span id="ch-l"></span><div class="bar"><i id="ch-b"></i></div><small id="ch-s"></small></div>
+  <div id="foot">
+  <div id="ammo" class="card" hidden><b id="ammo-t"></b><p id="ammo-s"></p><div id="ammo-l"></div></div>
+    <div id="ev" hidden><b id="ev-t"></b><div class="bar"><u id="ev-r"></u><i id="ev-b"></i></div></div><b id="fx-t" hidden></b><div id="fx" class="bar" hidden><i></i></div><div id="hint" aria-live="polite"></div><div id="sub"></div><div id="fight" hidden><span>Recogida</span><div class="bar"><i id="prog"></i></div><span>Tensión</span><div class="bar ten"><i id="ten"></i></div></div></div>
+</section>
+<div id="pop"></div>
+
+<section id="v-end" class="view">
+  <div class="sheet"><div class="card"><h2 id="win"></h2><ol id="table"></ol></div>
+    <button id="again" class="btn gold big">Jugar otra ronda</button><button id="tolobby" class="btn warm block">Volver a la sala</button><p id="endwait">Espera: el anfitrión decide si hay otra ronda</p><button class="link" data-quit>Salir de la sala</button></div>
+</section>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

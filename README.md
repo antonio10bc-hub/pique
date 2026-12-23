@@ -1,0 +1,26 @@
+# Pique
+
+Party game de pesca para 2 a 10 jugadores, cada uno en su móvil. Gana quien más puntos saque antes de que acabe el tiempo. Entre los peces hay sabotajes: quien pesca uno elige a quién se lo manda.
+
+## Probar
+`npm run dev` y abre `http://localhost:8137`. En `sim.html` hay una mesa con de 2 a 10 móviles en la misma sala, sin internet (`?n=6` para elegir cuántos, `&net=mqtt` para usar los servidores de verdad). El primer móvil es tuyo y los demás los juega un bot tocando la pantalla (`js/pilot.js`); con `&bots` juegan todos solos. `npm test` prueba las reglas.
+
+Con la tecla **M** se silencia todo.
+
+En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.js`). Lo que era cada una se sabe al sacarla, sabotajes incluidos. `nextArrival` decide cada cuánto vienen y cuántas.
+
+## Dónde está cada cosa
+- `js/rules.js`: peces, puntos, probabilidades, sabotajes y sala. Sin DOM ni red.
+- `js/room.js`: anfitrión, entradas, relevo y vuelta tras recargar. `js/network.js` es la capa de red de El Caballero con otro prefijo.
+- `js/fishing.js`: el mar de cada jugador, picada y recogida. `js/sabotage.js`: lo que hace cada sabotaje al recibirlo; `js/actors.js`: cangrejo, gaviota y flota animados.
+- `js/events.js`: los eventos entre jugadores, en la pantalla de cada uno: duelo de anzuelos, pez globo, reto de la botella y cofre. Los arbitra el anfitrión en `rules.js` (`tickEvents`, `taps`, `pass`).
+- `js/sea.js`: mar abierto en dos capas de bloques, el agua honda y una superficie translúcida con oleaje; las siluetas van entre las dos. `js/scene.js` y `js/models.js`: cámara, caña, siluetas y lo que se pesca.
+- `js/texts.js`: todo lo que se le dice al jugador en cada momento.
+- `js/app.js`: pantallas y mando. `js/audio.js`: sonido sintetizado.
+
+## Añadir un sabotaje
+Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto en `FX` (`sabotage.js`) y sus textos en `WHAT` y `NOTE` (`texts.js`). Los que llevan `ev` o `all` no son efectos sino eventos: se abren en `open` y se resuelven en `close` (`rules.js`), y se dibujan en `events.js`.
+
+## Límites de la base
+- Cada móvil cuenta al anfitrión lo que ha pescado. El anfitrión limita la frecuencia, pero no puede comprobar que el pez existiera.
+- Los servidores MQTT son públicos y gratuitos, como en El Caballero.

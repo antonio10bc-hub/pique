@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pique | Mesa de móviles</title>
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(fonts/fredoka-latin-700-normal.woff2)}@font-face{font-family:Nunito;font-weight:800;src:url(fonts/nunito-latin-800-normal.woff2)}
+:root{--ink:#3d2b1f;--sh:rgba(90,60,30,.35)}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font:800 15px/1.2 Nunito,system-ui,sans-serif;background:repeating-linear-gradient(0deg,transparent 0 27px,rgba(120,160,200,.22) 27px 28px),#fbf6ea}
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px}h1{margin:0;font:700 24px/1 Fredoka}
+.n{display:flex;align-items:center;gap:8px}#num{min-width:78px;text-align:center}
+button{font:inherit;color:inherit;border:0;border-radius:4px;height:38px;padding:0 14px;background:#fff;box-shadow:2px 3px 0 var(--sh);cursor:pointer}button:active{transform:translate(1px,2px);box-shadow:1px 1px 0 var(--sh)}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--ink)}
+.n button{width:38px;padding:0;font-size:20px}#go{background:#ffcf6e}#st{color:#7d5f45}
+#mesa{flex:1;min-height:0;position:relative}
+.m{position:absolute;transition:left .2s,top .2s}.p{position:relative;overflow:hidden;background:#1c1512;border-radius:var(--r);box-shadow:3px 6px 0 var(--sh)}
+.m iframe{position:absolute;border:0;width:390px;height:844px;transform-origin:0 0;background:#2f7fa8}
+.who{display:block;margin:8px auto 0;height:28px;padding:0 12px;font-size:14px;white-space:nowrap}.who[aria-pressed=true]{background:#9fd38f}
+.tap{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.35);pointer-events:none;opacity:0;transform:scale(1.5);transition:opacity .35s,transform .35s}.tap.on{opacity:1;transform:scale(1);transition:none}
+</style>
+</head>
+<body>
+<header><h1>Mesa de móviles</h1><div class="n"><button id="less" aria-label="Quitar un móvil">−</button><span id="num"></span><button id="more" aria-label="Añadir un móvil">+</button></div><button id="go" disabled>Empezar partida</button><button id="snd">Silenciar (M)</button><span id="st" aria-live="polite"></span></header>
+<main id="mesa"></main>
+<script type="module">
+import { createPilot } from './js/pilot.js';
+// Varios móviles en una misma ventana, cada uno con su partida de verdad y todos en la misma sala. El primero es tuyo y los demás los juega un bot (js/pilot.js). sim.html?n=4 (2 a 10). Con &net=mqtt usa los servidores reales.
+const $ = i => document.getElementById(i), q = new URLSearchParams(location.search), net = q.get('net') === 'mqtt' ? 'mqtt' : 'local', W = 390, H = 844;
+const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema', 'Hugo', 'Iris', 'Juan'], code = Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.random() * 10 | 0]).join(''), ms = [];
+const game = i => ms[i]?.f.contentWindow?.pique, room = () => game(0)?.S.room; let want = Math.max(2, Math.min(10, +q.get('n') || 4)), last = 0;
+function add() {
+  const i = ms.length, [d, p, dot] = ['m', 'p', 'tap'].map(c => { const e = document.createElement('div'); e.className = c; return e; }), f = document.createElement('iframe'), who = document.createElement('button'), m = { d, p, f, dot, who, bot: i > 0 || q.has('bots'), pilot: null }; who.className = 'who'; who.onclick = () => drive(m, !m.bot); f.title = 'Móvil de ' + NAMES[i]; f.allow = 'autoplay';
+  f.src = `./?net=${net}&name=${NAMES[i]}` + (i ? `&auto=1&sala=${code}` : `&crear=${code}`); p.append(f, dot); d.append(p, who); $('mesa').append(d); ms.push(m); drive(m, m.bot); last = performance.now();
+  f.onload = () => { m.pilot = createPilot(f.contentWindow, (x, y, hold) => touch(m, x, y, hold)); f.contentWindow.addEventListener('pointerdown', e => { if (e.isTrusted && m.bot) drive(m, false); ms.forEach((o, k) => game(k)?.A.hold(o !== m)); }, true); };   // si tocas un móvil pasa a ser tuyo, y suena solo ese
+}
+function drive(m, bot) { m.bot = bot; if (!bot) { m.f.contentWindow?.pique?.fish.release(); m.dot.classList.remove('on'); } const n = NAMES[ms.indexOf(m)]; m.who.textContent = bot ? `${n}: bot` : `${n}: tú`; m.who.title = bot ? 'Pulsa para jugar tú' : 'Pulsa para que juegue un bot'; m.who.setAttribute('aria-pressed', !bot); }
+function touch(m, x, y, hold) { m.dot.style.left = x * m.s + 6 + 'px'; m.dot.style.top = y * m.s + 6 + 'px'; m.dot.classList.add('on'); clearTimeout(m.t); if (!hold) m.t = setTimeout(() => m.dot.classList.remove('on'), 90); }
+function drop() { const m = ms.pop(), id = m.f.contentWindow?.pique?.S.id; if (id) game(0)?.act.kick(id); m.d.remove(); }
+function layout() {   // el reparto que deja los móviles más grandes
+  const w = $('mesa').clientWidth - 12, h = $('mesa').clientHeight - 14, n = want, g = 14, b = 6, cap = 36; let best = 0, C = 1;
+  for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), s = Math.min((w - g * (c + 1) - b * 2 * c) / c / W, (h - (g + cap) * r - b * 2 * r) / r / H); if (s > best) { best = s; C = c; } }
+  const s = Math.min(1, best), pw = W * s + b * 2, ph = H * s + b * 2, row = ph + cap + g, rows = Math.ceil(n / C), oy = Math.max(0, (h - rows * row) / 2);
+  ms.forEach((m, i) => { const { d, p, f } = m, r = i / C | 0, inRow = Math.min(C, n - r * C), ox = (w + 12 - inRow * (pw + g) + g) / 2; m.s = s; p.style.height = ph + 'px'; Object.assign(d.style, { width: pw + 'px', left: ox + i % C * (pw + g) + 'px', top: oy + r * row + 'px' }); d.style.setProperty('--r', 34 * s + 6 + 'px'); Object.assign(f.style, { left: b + 'px', top: b + 'px', transform: `scale(${s})`, borderRadius: '30px' }); });
+}
+function tick() {   // entran de uno en uno: el primero crea la sala y los demás esperan a que exista
+  if (ms.length > want) { drop(); layout(); } else if (ms.length < want && (!ms.length || room() && performance.now() - last > 350)) { add(); layout(); }
+  const r = room(), inn = r ? r.players.filter(p => p.on || p.bot).length : 0, on = game(0)?.A.on !== false; $('num').textContent = want + ' móviles'; $('less').disabled = want <= 2; $('more').disabled = want >= 10;
+  $('go').disabled = inn < want; $('go').textContent = !r || r.phase === 'lobby' ? 'Empezar partida' : 'Empezar de nuevo'; $('st').textContent = inn < want ? `Entrando… ${inn} de ${want}` : `Sala ${code}`; $('snd').textContent = on ? 'Silenciar (M)' : 'Activar sonido (M)';
+}
+const set = n => { want = Math.max(2, Math.min(10, n)); q.set('n', want); history.replaceState(null, '', '?' + q); tick(); layout(); };
+$('less').onclick = () => set(want - 1); $('more').onclick = () => set(want + 1); $('go').onclick = () => { game(0).act.start(); };
+const mute = () => { const w = ms[0]?.f.contentWindow; w?.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'm' })); tick(); };   // el resto se entera por el almacenamiento
+$('snd').onclick = mute; addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey) mute(); });
+addEventListener('resize', layout); setInterval(tick, 150); tick(); setInterval(() => { const t = performance.now(); for (const m of ms) if (m.bot) m.pilot?.(t); }, 40);
+</script>
+</body>
+</html>

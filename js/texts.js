@@ -1,0 +1,28 @@
+// TEXTOS de la partida: qué hacer en cada momento. Todo lo que se le dice al jugador mientras pesca sale de aquí.
+import { CATCH } from './rules.js';
+// lo que hace cada cosa que se manda a otro, para el panel de elegir
+export const WHAT = {
+  hielo: 'No podrá pescar hasta que rompa el hielo.', cangrejo: 'Le corta la caña y tendrá que arreglarla.', barco: 'Una flota le tapa el mar y le arrastra el corcho.',
+  temporal: 'Le pican menos y los peces tiran más.', gaviota: `Le roba hasta ${CATCH.gaviota.steal} puntos y te los trae.`, anzuelo: `Duelo a toques: quien gane le quita ${CATCH.anzuelo.prize} puntos al otro.`, globo: `Si le explota, pierde ${CATCH.globo.prize} puntos.`,
+};
+export const choose = k => ({ t: `${CATCH[k].name}: ¿a quién se lo mandas?`, s: `${WHAT[k]} Toca un nombre para seguir pescando.` });
+export const PASS = { t: '¡Pásalo antes de que explote!', s: `Toca un nombre. Si te explota, pierdes ${CATCH.globo.prize} puntos.` };
+// sabotajes que no te paran: se avisan aparte, y debajo sigue diciendo cómo pescar
+export const NOTE = { barco: 'Flota: los barcos arrastran tu corcho', temporal: 'Temporal: pican menos y tiran más', gaviota: '¡Una gaviota viene a robarte!', hielo: 'Mar helado', cangrejo: 'Cangrejo en la caña' };
+// frase grande, explicación pequeña y estilo. s: { phase, chest, sab, cut, duel, globo, held, st, pull, hold, coming, fish, shown }
+export function guide(s) {
+  if (s.phase !== 'play') return ['Prepárate', 'Gana quien sume más puntos'];
+  if (s.chest) return s.chest === 'end' ? ['', ''] : ['¡Toca el cofre!', `Quien dé el último toque gana ${CATCH.cofre.prize} puntos`, 'bite'];
+  if (s.duel) return ['¡Toca sin parar!', 'Toca en cualquier sitio, lo más rápido que puedas', 'bite'];
+  if (s.sab === 'hielo') return ['¡Rompe el hielo a toques!', 'Toca el mar hasta que se rompa todo'];
+  if (s.sab === 'cangrejo') return s.cut ? ['¡Toca para arreglar la caña!', 'Cuanto más rápido toques, antes vuelves a pescar'] : ['¡Va a cortarte la caña!', 'Prepárate para arreglarla a toques'];
+  if (s.held) return ['', ''];   // lo dice el panel
+  switch (s.st) {
+    case 'fly': return ['Lanzando…', 'Espera a que el corcho caiga al agua'];
+    case 'wait': return s.coming ? ['¡Viene uno! No toques aún', 'Toca justo cuando el corcho se hunda'] : ['Espera a que piquen', 'O toca otro sitio para lanzar allí'];
+    case 'bite': return ['¡Pica! ¡Toca!', 'Toca y no sueltes', 'bite'];
+    case 'fight': return s.pull ? s.hold ? ['¡Suelta!', 'Está tirando: si no sueltas, se rompe el sedal', 'pull'] : ['Espera sin tocar', 'Vuelve a pulsar cuando deje de tirar'] : s.hold ? ['¡Sigue así, no sueltes!', 'Suelta solo si el pez tira'] : ['¡Mantén pulsado!', 'Así recoges el sedal', 'bite'];
+    case 'up': return s.shown === 'botella' ? ['¡Una botella!', 'Mira el reto, arriba a la izquierda'] : s.shown === 'cofre' ? ['¡Un cofre!', 'Prepárate para tocar muy rápido'] : CATCH[s.shown]?.sab ? ['¡Enviado!', 'Ahora vuelve a lanzar'] : ['¡Pescado!', 'Ahora vuelve a lanzar'];
+    default: return s.fish ? ['Toca el agua para lanzar', 'Apunta cerca de una silueta'] : ['Agua en calma…', 'Enseguida viene alguno. Puedes lanzar ya'];
+  }
+}

@@ -1,0 +1,136 @@
+// REGLAS: sin DOM ni red. El anfitrión aplica todo esto; los demás solo le cuentan lo que han pescado.
+// Para añadir un pez o un sabotaje: una línea aquí, su figura en models.js y, si es sabotaje, su efecto en sabotage.js.
+// En el agua solo se ve una silueta. SIZE manda en todo lo que se nota antes de sacarla, para que nada delate qué es:
+// len: largo · need: segundos recogiendo · pull: fuerza con que tira · win: segundos para reaccionar · sp: velocidad
+export const SIZE = { 1: { len: 1.1, need: .5, pull: 0, win: 1.1, sp: 1.3 }, 2: { len: 1.8, need: 1, pull: .8, win: .95, sp: 1.2 }, 3: { len: 2.6, need: 1.6, pull: 1.1, win: .85, sp: 1.1 }, 4: { len: 3.6, need: 2.4, pull: 1.35, win: .75, sp: 1 } };
+export const CATCH = {   // pts: puntos · w: cuántos hay · sizes: siluetas que puede tener
+  sardina: { name: 'Sardina', pts: 1, w: 34, sizes: [1] },
+  dorada: { name: 'Dorada', pts: 2, w: 24, sizes: [2] },
+  atun: { name: 'Atún', pts: 4, w: 12, sizes: [3, 4] },
+  dorado: { name: 'Pez de oro', pts: 10, w: 3, sizes: [1, 2] },
+  // sabotajes: al pescarlos eliges a quién. Los que llevan duel o pass abren además un juego entre dos (ver EVENTOS)
+  hielo: { name: 'Hielo', sab: 'congela el mar a', you: 'congelas el mar a', verb: 'te ha congelado el mar', w: 5, secs: 5 },
+  cangrejo: { name: 'Cangrejo', sab: 'rompe la caña a', you: 'rompes la caña a', verb: 'te ha roto la caña', w: 5, secs: 7.5 },
+  barco: { name: 'Barquito', sab: 'manda una flota a', you: 'mandas una flota a', verb: 'te ha mandado una flota', w: 5, secs: 8 },
+  temporal: { name: 'Temporal', sab: 'manda un temporal a', you: 'mandas un temporal a', verb: 'te ha mandado un temporal', w: 4, secs: 9 },
+  gaviota: { name: 'Gaviota', sab: 'roba peces a', you: 'robas peces a', verb: 'te ha robado', w: 4, secs: 3, steal: 3 },
+  anzuelo: { name: 'Anzuelo cruzado', sab: 'cruza el anzuelo con', you: 'cruzas el anzuelo con', verb: 'ha cruzado su anzuelo contigo', w: 5, ev: true, secs: 7, win: 14, prize: 3 },
+  globo: { name: 'Pez globo', sab: 'pasa un pez globo a', you: 'pasas un pez globo a', verb: 'te ha pasado un pez globo', w: 5, ev: true, prize: 3 },
+  // para toda la sala: saltan nada más pescarlos
+  botella: { name: 'Botella con mensaje', all: '¡Reto para todos!', w: 4, secs: 30, prize: 5 },
+  cofre: { name: 'Cofre', all: '¡A abrirlo entre todos!', w: 4, secs: 15, prize: 5 },
+};
+for (const k in CATCH) if (!CATCH[k].pts) Object.assign(CATCH[k], { pts: 0, sizes: [1, 2, 3, 4] });
+export const RETOS = { sardina: 'Saca una sardina: silueta pequeña', dorada: 'Saca una dorada: silueta mediana', atun: 'Saca un atún: silueta grande', dos: 'Saca dos peces cualquiera' };
+// cuando el agua se queda vacía: cuánto tarda en venir lo siguiente y cuántos vienen, casi siempre uno, a veces varios y a veces un rato sin nada
+export function nextArrival(rnd = Math.random) { const r = rnd(); return r < .62 ? { wait: .6 + rnd() * 1.6, n: 1 } : r < .84 ? { wait: .8 + rnd() * 1.6, n: 2 + (rnd() * 3 | 0) } : { wait: 4 + rnd() * 3, n: 1 }; }
+// TENSIÓN del sedal. f: { ten: lo que enseña la barra (0-1), vel: a qué ritmo sube, over: segundos que lleva al máximo }. Devuelve true si se rompe.
+// GRACE es un margen secreto: con la barra llena el sedal aún aguanta ese rato, para que muchas veces se salve «en el último segundo». No se avisa al jugador.
+export const GRACE = 1;
+export function strain(f, hold, pull, force, dt) {
+  if (!hold) { f.vel = 0; f.ten -= dt * 1.5; }
+  else { const to = pull ? .7 * force : f.ten > .4 ? -.3 : .12; f.vel += (to - f.vel) * Math.min(1, dt * 4); f.ten += f.vel * dt; }   // el tirón entra poco a poco, sin saltos
+  f.over = f.ten >= 1 ? f.over + dt : Math.max(0, f.over - dt); f.ten = Math.min(1, Math.max(0, f.ten));
+  return f.over >= GRACE;
+}
+export const SABS = Object.keys(CATCH).filter(k => CATCH[k].sab);
+export const COLORS = ['#ff6b57', '#4f9fe8', '#ffcf6e', '#7cc56c', '#b78af0', '#ff9ec4', '#3fc4b4', '#ff9a3c', '#a8b4c4', '#c98a5a'];
+export const MAX = 10, MIN = 2, DURS = [60, 90, 120], SABF = { pocos: .4, normal: 1, muchos: 2.2 };
+const BOTS = ['Boquerón', 'Merluzo', 'Besugo', 'Calamar', 'Percebe', 'Rape', 'Lubina', 'Mero', 'Chipirón'];
+
+export const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Pescador';
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const newCode = (rnd = Math.random) => Array.from({ length: 5 }, () => ABC[rnd() * ABC.length | 0]).join('');
+export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+export function pickKind(sab = 'normal', rnd = Math.random, n = 4) {   // con mucha gente salen menos cosas de las que afectan a toda la sala, para que no se amontonen
+  const f = SABF[sab] ?? 1, w = k => CATCH[k].w * (CATCH[k].sab ? f : CATCH[k].all ? Math.min(1, 4 / n) : 1), ks = Object.keys(CATCH); let r = rnd() * ks.reduce((a, k) => a + w(k), 0);
+  for (const k of ks) if ((r -= w(k)) <= 0) return k; return ks[0];
+}
+export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, reto: null });
+export const ranking = room => [...room.players].sort((a, b) => b.score - a.score || b.n - a.n);
+const find = (room, id) => room.players.find(p => p.id === id);
+
+export function join(room, id, name, bot = false) {
+  const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); return old; }
+  if (room.players.length >= MAX) return null;
+  const color = COLORS.find(c => !room.players.some(p => p.color === c)) || COLORS[0];
+  const p = { id, name: cleanName(name), color, score: 0, n: 0, on: true, bot, ammo: null, last: 0 }; room.players.push(p); return p;
+}
+export const addBot = room => { const free = BOTS.filter(b => !room.players.some(p => p.name === b)); return join(room, 'bot-' + Math.random().toString(36).slice(2, 8), free[Math.random() * free.length | 0] || 'Bot', true); };
+export const leave = (room, id) => { room.players = room.players.filter(p => p.id !== id); };
+export function start(room) {
+  room.players = room.players.filter(p => p.on || p.bot); if (room.players.length < MIN) return false;
+  for (const p of room.players) Object.assign(p, { score: 0, n: 0, ammo: null, last: 0 });
+  Object.assign(room, { phase: 'count', left: 3.6, evs: [], evq: [], reto: null }); return true;
+}
+// devuelve true si la captura vale. now en ms: nadie saca dos cosas en menos de medio segundo
+export function land(room, id, k, now) {
+  const p = find(room, id), c = Object.hasOwn(CATCH, k) ? CATCH[k] : null; if (room.phase !== 'play' || !p || !c || now - p.last < 500) return false;
+  p.last = now; if (c.sab) p.ammo = k; else if (k === 'botella') { const L = Object.keys(RETOS); room.reto = { id: ++room.evn, k: L[Math.random() * L.length | 0], by: id, left: c.secs, got: {} }; } else if (c.all) room.evq.push({ k, by: id });
+  else { p.score += c.pts; p.n++; const q = room.reto; if (q && !q.win) { q.got[id] = (q.got[id] || 0) + 1; if (q.k === k || q.k === 'dos' && q.got[id] >= 2) q.win = id; } } return true;
+}
+// gasta el sabotaje que tienes guardado: hace falta haberlo pescado antes
+export function attack(room, id, to) {
+  const p = find(room, id), t = find(room, to); if (room.phase !== 'play' || !p?.ammo || !t || t === p) return null;
+  const k = p.ammo; p.ammo = null; let got = 0; if (CATCH[k].steal) { got = Math.min(t.score, CATCH[k].steal); t.score -= got; p.score += got; }
+  if (CATCH[k].ev) room.evq.push(k === 'globo' ? { k, by: id, at: to } : { k, by: id, a: id, b: to }); return { k, from: id, to, got };
+}
+export function tick(room, dt) {   // true cuando cambia de fase
+  if (room.phase !== 'count' && room.phase !== 'play') return false;
+  if (room.phase === 'play' && worldOf(room)) return false; room.left -= dt; if (room.left > 0) return false;
+  if (room.phase === 'count') { room.phase = 'play'; room.left = room.dur; } else Object.assign(room, { phase: 'end', left: 0, evs: [], evq: [], reto: null }); return true;
+}
+// los bots no ven peces: sacan algo cada pocos segundos y atacan casi siempre a quien va ganando
+export function botTurn(room, p, rnd = Math.random) {
+  if (p.ammo) { const o = ranking(room).filter(q => q !== p); return { to: (rnd() < .5 ? o[0] : o[rnd() * o.length | 0])?.id, wait: 2 + rnd() * 2 }; }
+  return { k: pickKind(room.sab, rnd, room.players.length), wait: 3.2 + rnd() * 4 };
+}
+// EVENTOS: juegos cortos que lleva el anfitrión. room.evs son los que están en marcha y room.evq los que esperan turno.
+// Nadie está en dos duelos o globos a la vez. El cofre es de toda la sala: espera a que no haya nada más en marcha, y mientras dura se para el reloj. Los toques (taps) los cuenta cada móvil y los manda acumulados.
+const seated = room => room.players.filter(p => p.on || p.bot), duo = e => e.k === 'globo' ? [e.at] : e.k === 'anzuelo' ? [e.a, e.b] : null;
+export const isBusy = (room, id) => room.evs.some(e => duo(e)?.includes(id));
+export const mineOf = (room, id) => room.evs.find(e => duo(e)?.includes(id)), worldOf = room => room.evs.find(e => !duo(e));
+export const total = e => Object.values(e.taps).reduce((a, b) => a + b, 0);
+function open(room, q, rnd) {
+  const L = seated(room), here = id => L.some(p => p.id === id), who = duo(q); if (who && (!who.every(here) || L.length < 2)) return 'no'; if (who ? worldOf(room) || who.some(id => isBusy(room, id)) : room.evs.length) return null;
+  const e = { ...q, id: ++room.evn, taps: {}, dur: CATCH[q.k].secs }, zero = l => { for (const p of l) e.taps[p.id ?? p] = 0; };
+  if (q.k === 'anzuelo') zero(who); else if (q.k === 'globo') { e.dur = 8 + rnd() * 6; e.held = 0; }
+  else { zero(L); e.need = L.length * 16 + (rnd() * 10 | 0); }
+  e.left = e.dur; room.evs.push(e); return e;
+}
+export function taps(room, id, ev, n) {   // n: toques que lleva ese móvil. Más de 15 por segundo no cuentan
+  const e = room.evs.find(q => q.id === ev); if (room.phase !== 'play' || !e || e.win || !Object.hasOwn(e.taps, id) || !Number.isFinite(n)) return false;
+  const v = Math.min(n, (e.dur - e.left + .3) * 15); if (v <= e.taps[id]) return false; e.taps[id] = v;
+  if (e.k === 'cofre' && total(e) >= e.need) e.win = id; if (e.k === 'anzuelo') { const o = e.a === id ? e.b : e.a; if (v - e.taps[o] >= CATCH.anzuelo.win) e.win = id; } return true;
+}
+export function pass(room, id, to) { const e = room.evs.find(q => q.k === 'globo' && q.at === id); if (room.phase !== 'play' || !e || e.held < .5 || to === id || !seated(room).some(p => p.id === to) || isBusy(room, to)) return false; e.at = to; e.held = 0; e.next = 0; return true; }
+function close(room, e) {   // reparte los puntos y dice qué ha pasado
+  const c = CATCH[e.k], f = { k: e.k, end: true, win: null, lose: null, got: 0 }, move = (a, b) => { const l = find(room, b), w = find(room, a); if (l) { f.got = Math.min(l.score, c.prize); l.score -= f.got; } if (w) w.score += l ? f.got : f.got = c.prize; };
+  if (e.k === 'anzuelo') { const d = e.taps[e.a] - e.taps[e.b]; f.win = e.win || (d > 0 ? e.a : d < 0 ? e.b : null); f.lose = f.win ? f.win === e.a ? e.b : e.a : null; if (!f.win) Object.assign(f, { a: e.a, b: e.b }); }
+  else if (e.k === 'globo') f.lose = e.at; else f.win = e.win || null;
+  if (f.win || f.lose) move(f.win, f.lose); return f;
+}
+export function tickEvents(room, dt, rnd = Math.random) {   // ch: ha cambiado algo que hay que contar · out: finales
+  const out = []; let ch = false; if (room.phase !== 'play') return { ch, out }; const L = seated(room), q = room.reto;
+  if (q) { if (!worldOf(room)) q.left -= dt; if (q.win || q.left <= 0) { out.push(close(room, { ...q, k: 'botella' })); room.reto = null; } }
+  for (const e of [...room.evs]) {
+    const who = duo(e); if (e.k !== 'globo' || L.some(p => p.id !== e.at && !isBusy(room, p.id))) e.left -= dt;   // si no hay a quién pasárselo, el globo espera
+    if (e.k === 'globo') { e.held += dt; if (!L.some(p => p.id === e.at)) { const o = L.filter(p => !isBusy(room, p.id)); if (o.length) { e.at = o[rnd() * o.length | 0].id; e.held = 0; ch = true; } } }
+    else if (who && !who.every(id => L.some(p => p.id === id))) { room.evs.splice(room.evs.indexOf(e), 1); ch = true; continue; }
+    for (const p of L) if (p.bot) {   // los bots de la sala también juegan
+      if (e.k === 'globo') { if (e.at === p.id) { e.next ||= .8 + rnd() * 1.6; if (e.held > e.next) { const o = L.filter(x => x !== p && !isBusy(room, x.id)); if (o.length && pass(room, p.id, o[rnd() * o.length | 0].id)) ch = true; } } }
+      else if (Object.hasOwn(e.taps, p.id) && rnd() < dt * (e.k === 'anzuelo' ? 5.5 : 4) && taps(room, p.id, e.id, e.taps[p.id] + 1)) ch = true; }
+    if (e.win || e.left <= 0) { out.push(close(room, e)); room.evs.splice(room.evs.indexOf(e), 1); }
+  }
+  for (const w of [...room.evq]) { const e = open(room, w, rnd); if (!e && !duo(w)) break; if (e) { room.evq.splice(room.evq.indexOf(w), 1); ch = true; } }
+  return { ch: ch || out.length > 0, out };
+}
+const saneEv = e => !!e && ['anzuelo', 'globo', 'cofre'].includes(e.k) && [e.id, e.left, e.dur].every(Number.isFinite) && !!e.taps && typeof e.taps === 'object' && Object.values(e.taps).every(Number.isFinite)
+  && (e.k !== 'cofre' || e.need > 0) && (e.k !== 'anzuelo' || [e.a, e.b].every(x => Number.isFinite(e.taps[x])));
+// lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
+export function sane(r) {
+  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && [r.left, r.term, r.rev].every(Number.isFinite) && Array.isArray(r.players) && r.players.length <= MAX
+    && r.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && Number.isFinite(p.score) && Number.isFinite(p.n))
+    && Array.isArray(r.evs) && r.evs.length <= MAX && r.evs.every(saneEv) && Array.isArray(r.evq) && r.evq.length < 60 && (r.reto === null || !!r.reto && Object.hasOwn(RETOS, r.reto.k) && Number.isFinite(r.reto.left));
+}

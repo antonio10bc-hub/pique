@@ -1,0 +1,4 @@
+{
+  "headers": [{ "source": "/(fonts|vendor)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }],
+  "git": { "deploymentEnabled": { "claude/*": false } }
+}
