@@ -44,7 +44,7 @@ export const newCode = (rnd = Math.random) => Array.from({ length: 5 }, () => AB
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 // RITMO de la ronda: empieza en calma (solo peces) y acaba en fiebre (muchos más peces y puntos dobles)
-export const CALM = 15, FEVER = 15;
+export const CALM = 10, FEVER = 15;
 export const stage = room => room.phase !== 'play' ? '' : room.left <= FEVER ? 'fiebre' : room.left > room.dur - CALM ? 'calma' : '';
 // ayuda secreta al último: 0 si no hace falta, hasta 1 si va a 12 puntos o más del primero. Le salen más peces buenos y más sabotajes. No se avisa.
 export function luck(room, id) { const L = room.players.filter(p => p.on || p.bot), p = L.find(q => q.id === id); if (!p || L.length < 2) return 0; const s = L.map(q => q.score), gap = Math.max(...s) - p.score; return p.score > Math.min(...s) || gap < 4 ? 0 : Math.min(1, gap / 12); }

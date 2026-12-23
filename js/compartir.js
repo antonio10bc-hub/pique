@@ -1,26 +1,37 @@
-// IMAGEN del podio para mandarla al grupo: se dibuja aparte, en vertical, con los colores del mar de esa ronda.
-import { hex, tema } from './mar-temas.js';
-const W = 1080, H = 1350, INK = '#3d2b1f', DARK = '#2a1c12';
-export async function podiumImage({ L, prizes, sea, url }) {   // L: jugadores en orden, con su puesto
+// IMAGEN del podio para mandarla al grupo: la misma hoja de cuaderno que se ve en la partida, con el mar de esa ronda arriba.
+const W = 1080, H = 1350, INK = '#3d2b1f', DARK = '#2a1c12', RED = '#c2512f', TOP = 236;
+export async function podiumImage({ L, prizes, mar, url }) {   // L: jugadores en orden, con su puesto; mar: el lienzo del juego, recién pintado
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+  { const w = mar.width, h = Math.min(mar.height, w * TOP / W); g.fillStyle = '#2b79a3'; g.fillRect(0, 0, W, TOP); g.drawImage(mar, 0, (mar.height - h) * .85, w, h, 0, 0, W, TOP); }   // antes de cualquier espera: el lienzo se borra después
   const first = L.filter(p => p.place === 1), title = !L[0].score ? '¡Nadie ha pescado nada!' : first.length > 1 ? '¡Empate!' : `¡Gana ${first[0].name}!`;   // la ve todo el grupo: nada de «has ganado»
-  await Promise.all(['700 80px Fredoka', '800 30px Nunito'].map(f => document.fonts?.load(f).catch(() => {})));
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H; const agua = tema(sea).agua.map(hex);
-  const S = 45; for (let y = 0; y < H / S; y++) for (let x = 0; x < W / S; x++) {   // mar de bloques
-    const v = Math.sin(y * .55 + Math.sin(x * .3) * 1.2) * .5 + Math.sin(x * .5 + y * .3) * .3 + Math.random() * .35; g.globalAlpha = 1; g.fillStyle = agua[1]; g.fillRect(x * S, y * S, S, S); g.globalAlpha = Math.max(0, Math.min(.75, .3 + v * .4)); g.fillStyle = v > .55 ? agua[3] : agua[2]; g.fillRect(x * S, y * S, S, S); g.globalAlpha = .13; g.fillStyle = '#fff'; g.fillRect(x * S, y * S, S, 4); }
-  g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-  const fit = (t, font, size, max) => { do g.font = `${font.w} ${size}px ${font.f}`; while (g.measureText(t).width > max && (size -= 2) > 14); return size; }, FR = { w: 700, f: 'Fredoka' }, NU = { w: 800, f: 'Nunito' };
-  const ink = (t, x, y, fill, lw) => { g.strokeStyle = INK; g.lineWidth = lw; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y); };
-  const plate = (x, y, w, h, c, r = 10) => { g.fillStyle = 'rgba(30,20,10,.3)'; g.beginPath(); g.roundRect(x + 6, y + 8, w, h, r); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  const crown = (x, y, s) => { const M = ['O..OOO..O', 'OYOOYOOYO', 'OYYYYYYYO', 'OYWYRYWYO', 'OYYYYYYYO', 'OOOOOOOOO'], C = { O: INK, Y: '#ffcf6e', W: '#fff', R: '#ff6b57' }; M.forEach((r, j) => [...r].forEach((c, i) => { if (C[c]) { g.fillStyle = C[c]; g.fillRect(x + (i - 4.5) * s, y + j * s, s + .5, s + .5); } })); };
-  fit('Pique', FR, 74); ink('Pique', W / 2, 92, '#fff', 20); fit(title, FR, 96, W - 90); ink(title, W / 2, 206, '#ffcf6e', 24);
-
-  const rest = L.slice(3), rows = Math.ceil(rest.length / 2), py = prizes.length ? Math.ceil(prizes.length / 2) * 104 : 0, base = H - 84 - py - rows * 62 - 22, P = L.slice(0, 3), order = P.length === 3 ? [P[1], P[0], P[2]] : P, bw = P.length === 3 ? 300 : 380, gap = 24, x0 = (W - order.length * bw - (order.length - 1) * gap) / 2, room = base - 420;
-  order.forEach((p, i) => { const h = Math.max(244, room * (p.place === 1 ? 1 : p.place === 2 ? .76 : .58)), x = x0 + i * (bw + gap), y = base - h, m = x + bw / 2; plate(x, y, bw, h, p.color, 12); g.fillStyle = 'rgba(255,255,255,.38)'; g.fillRect(x, y + 6, bw, 14);
-    g.fillStyle = DARK; fit(p.place + 'º', FR, 42); g.fillText(p.place + 'º', m, y + 66); fit('' + p.score, FR, 116); g.fillText(p.score, m, y + 172); fit(p.peces, NU, 34); g.fillText(p.peces, m, y + 216);
-    fit(p.name, FR, 54, bw - 10); ink(p.name, m, y - 24, '#fff', 14); if (p.place === 1 && p.score) crown(m, y - 156, 13); });
-  g.textAlign = 'left'; rest.forEach((p, i) => { const x = 60 + (i % 2) * 490, y = base + 22 + (i / 2 | 0) * 62; plate(x, y, 470, 50, p.color, 6); g.fillStyle = DARK; fit(p.place + 'º', FR, 28); g.fillText(p.place + 'º', x + 16, y + 35); fit(p.name, NU, 32, 290); g.fillText(p.name, x + 76, y + 36); g.textAlign = 'right'; fit('' + p.score, FR, 36); g.fillText(p.score, x + 452, y + 37); g.textAlign = 'left'; });
-  prizes.forEach((a, i) => { const x = 60 + (i % 2) * 490, y = H - 84 - py + (i / 2 | 0) * 104 + 10; plate(x, y, 470, 86, '#fffdf7', 6); g.fillStyle = a.color; g.fillRect(x, y, 14, 86); g.fillStyle = '#c2512f'; fit(a.t, FR, 30, 420); g.fillText(a.t, x + 34, y + 37); g.fillStyle = INK; const s = `${a.name}: ${a.s}`; fit(s, NU, 28, 420); g.fillText(s, x + 34, y + 70); });
-  g.textAlign = 'center'; fit(url, FR, 34); ink(url, W / 2, H - 30, '#fff', 10);
+  await Promise.all(['700 80px Fredoka', '800 30px Nunito', '400 40px "Gochi Hand"'].map(f => document.fonts?.load(f).catch(() => {})));
+  g.textAlign = 'center'; g.lineJoin = 'round';
+  const FR = [700, 'Fredoka'], NU = [800, 'Nunito'], GO = [400, '"Gochi Hand"'];
+  const fit = (t, [w, f], size, max = 1e4) => { do g.font = `${w} ${size}px ${f}`; while (g.measureText(t).width > max && (size -= 2) > 14); return g.measureText(t).width; };
+  const text = (t, x, y, font, size, fill, max) => { fit(t, font, size, max); g.fillStyle = fill; g.fillText(t, x, y); };
+  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const tilt = (x, y, a, f) => { g.save(); g.translate(x, y); g.rotate(a); f(); g.restore(); };
+  const logo = (t, y, size, fill, lw) => { fit(t, FR, size, W - 90); g.strokeStyle = '#4a2d18'; g.lineWidth = lw; for (const d of [9, 0]) g.strokeText(t, W / 2, y + d); g.fillStyle = fill; g.fillText(t, W / 2, y); };
+  const plate = (x, y, w, h, c) => { box(x + 4, y + 6, w, h, 'rgba(90,60,30,.35)'); box(x, y, w, h, c); };
+  const crown = (x, y, s) => { const M = ['OOO..O..OOO', 'OYOOOYOOOYO', 'OYYOYYYOYYO', 'OYYYYYYYYYO', 'OYWYYRYYWYO', 'OYYYYYYYYYO', 'OOOOOOOOOOO'], C = { O: INK, Y: '#ffcf6e', W: '#fff', R: '#ff6b57' }; M.forEach((r, j) => [...r].forEach((c, i) => { if (C[c]) box(x + (i - 5.5) * s, y + j * s, s + .5, s + .5, C[c]); })); };
+  logo('Pique', 78, 62, '#fff', 16); logo(title, 180, 92, '#ffcf6e', 22);
+  // hoja de cuaderno y cartulina con celo
+  box(0, TOP, W, H - TOP, '#fbf6ea'); for (let y = TOP + 50; y < H; y += 50) box(0, y, W, 2, 'rgba(120,160,200,.26)');
+  const pr = Math.ceil(prizes.length / 2), py = H - 74 - pr * 118, cy = TOP + 44, ch = py - 30 - cy, cx = 46, cw = W - 92;
+  box(cx + 14, cy + 18, cw, ch, '#dcc6a0'); box(cx + 7, cy + 9, cw, ch, '#ece0c8'); box(cx, cy, cw, ch, '#fffdf7'); tilt(cx + 130, cy, -.08, () => box(-95, -22, 190, 44, 'rgba(255,226,140,.85)'));
+  const P = L.slice(0, 3), order = P.length === 3 ? [P[1], P[0], P[2]] : P, gap = 20, bw = 294, lid = 84, base = cy + ch - 28, x0 = (W - order.length * bw - (order.length - 1) * gap) / 2, room = base - cy - 210;
+  order.forEach((p, i) => {
+    const h = Math.max(270, room * (p.place === 1 ? 1 : p.place === 2 ? .76 : .58)), x = x0 + i * (bw + gap), y = base - h, m = x + bw / 2;
+    box(x, y, bw, h, DARK); box(x + 6, y + 6, bw - 12, h - 12, p.color); g.save(); g.beginPath(); g.rect(x + 6, y + 6, bw - 12, h - 12); g.clip();
+    for (let a = y + lid + 48; a < base; a += 48) box(x, a, bw, 5, 'rgba(255,255,255,.16)'); for (let a = x + 54; a < x + bw; a += 48) box(a, y, 5, h, 'rgba(255,255,255,.13)');
+    box(x, y, bw, lid, ['#ffc93c', '#d3dce4', '#dd9458'][p.place - 1]); box(x, y + 6, bw, 11, 'rgba(255,255,255,.55)'); box(x, y + lid, bw, 6, DARK); box(x + bw - 26, y, 26, h, 'rgba(50,25,10,.18)'); g.restore();
+    text(p.place, m, y + 64, FR, 54, DARK); text(p.score, m, y + lid + 104, FR, 104, DARK); text(p.peces, m, y + lid + 144, NU, 30, DARK);
+    tilt(m, y - 52, i % 2 ? -.03 : .03, () => { const w = fit(p.name, FR, 50, bw - 44) + 40; box(-w / 2 + 5, -30, w, 72, 'rgba(90,60,30,.35)'); box(-w / 2, -36, w, 72, p.color); g.fillStyle = DARK; g.fillText(p.name, 0, 16); });
+    if (p.place === 1 && p.score) crown(m, y - 178, 11);
+  });
+  g.textAlign = 'center';
+  prizes.forEach((a, i) => { const x = cx + (prizes.length % 2 && i === prizes.length - 1 ? 250 : (i % 2) * 500), y = py + (i / 2 | 0) * 118 + 14; plate(x, y, 488, 94, '#fff6c9'); tilt(x + 244, y, -.05, () => box(-46, -11, 92, 22, 'rgba(170,215,240,.9)')); text(a.t, x + 244, y + 48, GO, 42, RED, 450); text(`${a.name} · ${a.s}`, x + 244, y + 79, NU, 28, INK, 450); });
+  g.textAlign = 'center'; text(url, W / 2, H - 24, FR, 32, INK);
   return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('sin imagen')), 'image/png'));
 }
 // 'shared' | 'saved' | 'cancel'. file ya preparado: los móviles solo dejan compartir justo después del toque

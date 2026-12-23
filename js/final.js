@@ -6,6 +6,8 @@ const STOP = 2.1, TICKS = 3, REST = .7, RISE = .65;   // segundos: cartel, recue
 const plural = n => `${n} ${n === 1 ? 'pez' : 'peces'}`;
 import { createConfetti } from './confeti.js';
 import { awards } from './rules.js';
+// la silueta del juego, en el color de cada uno: en el recuento tampoco se dice qué ha pescado nadie
+const FISH = '<svg class="fishy" viewBox="0 0 18 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c12" d="M0 1h4v1h1v1h1v-1h2V1h6v1h2v1h1v1h1v3h-1v1h-1v1h-2v1H8V9H6V8H5v1H4v1H0V8h1V7h1V4H1V3H0z"/><path fill="var(--c)" d="M1 2h2v1h1v1h3V3h1V2h6v1h2v1h1v3h-1v1h-2v1H8V8H7V7H4v1H3v1H1V8h1V7h1V4H2V3H1z"/><path fill="#fff" opacity=".45" d="M8 3h6v1H8z"/><path fill="#2a1c12" d="M14 4h1v2h-1z"/></svg>';
 export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN.replace('crown', 'mini')}${+n}</i>` : '';
 export function createFinal(sc, A, rank, ready = () => {}) {
   const box = $('v-end'), conf = createConfetti($('confeti')); let stage = '', t = 0, L = [], me = '', shown = -1, len = 0, up = 0, rows = [], clock = 0, prizes = [], turn = -1, done = 0;
@@ -13,17 +15,16 @@ export function createFinal(sc, A, rank, ready = () => {}) {
   const to = s => { stage = box.dataset.s = s; t = 0; };
   function count() {   // en el orden de la sala, para no chivar quién gana
     to('count'); shown = -1; len = top() ? Math.min(TICKS, .8 + top() * .13) : .4; $('win').textContent = 'Recuento';
-    $('tally').innerHTML = [...L].sort((a, b) => a.at - b.at).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><i></i><span>${esc(p.name)}</span><b>0</b></li>`).join('');
+    $('tally').innerHTML = [...L].sort((a, b) => a.at - b.at).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><span>${esc(p.name)}</span><div class="track"><i></i>${FISH}</div><b>0</b></li>`).join('');
     rows = [...L].sort((a, b) => a.at - b.at).map((p, i) => ({ p, el: $('tally').children[i], n: 0 }));
   }
   function podium(now) {
     to('podium'); up = 0; const first = L.filter(p => p.score === top()), P = L.slice(0, 3), order = P.length === 3 ? [P[1], P[0], P[2]] : P;
     $('win').textContent = !top() ? '¡Nadie ha pescado nada!' : first.length > 1 ? '¡Empate!' : first[0].id === me ? '¡Has ganado!' : `¡Gana ${first[0].name}!`;
-    $('podium').innerHTML = order.map(p => { const n = place(p); return `<li class="p${n} ${p.id === me ? 'me' : ''}" data-n="${P.indexOf(p)}" style="--c:${p.color}">${n === 1 && top() ? CROWN : ''}<span>${esc(p.name)}</span><div><em>${n}º${wins(p.wins)}</em><b>${p.score}</b><small>${plural(p.n)}</small></div></li>`; }).join('');
-    $('rest').innerHTML = L.slice(3).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><em>${place(p)}º</em><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
+    $('podium').innerHTML = order.map(p => { const n = place(p); return `<li class="p${n} ${p.id === me ? 'me' : ''}" data-n="${P.indexOf(p)}" style="--c:${p.color};--l:${Math.max(6, p.name.length)}">${n === 1 && top() ? CROWN : ''}<span>${esc(p.name)}</span><div class="step"><em class="m${n}">${n}</em><b>${p.score}</b><small>${plural(p.n)}${wins(p.wins)}</small></div></li>`; }).join('');
     if (now) { t = 99; box.classList.add('now'); }
   }
-  function prize(i) { const a = prizes[i], el = $('prize'); turn = i; el.style.setProperty('--c', a.color); el.innerHTML = `<b>${esc(a.t)}</b><span>${esc(a.name)} · ${esc(a.s)}</span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+  function prize(i) { const a = prizes[i], el = $('prize'); turn = i; el.innerHTML = `<b>${esc(a.t)}</b><span>${esc(a.name)} · ${esc(a.s)}</span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
   const last = () => Math.min(3, L.length);
   return {
     get stage() { return stage; }, get lifting() { return stage === 'stop'; },
@@ -40,7 +41,7 @@ export function createFinal(sc, A, rank, ready = () => {}) {
       sc.lift = 0;
       if (stage === 'count') {
         const k = Math.min(1, Math.max(0, t - .5) / len), v = Math.round(top() * k); if (v !== shown) { if (v > 0) A.tally(k); shown = v; }
-        for (const r of rows) { const n = Math.min(r.p.score, v); r.el.style.setProperty('--k', top() ? Math.min(r.p.score, top() * k) / top() : 0); if (n !== r.n) r.el.lastChild.textContent = r.n = n; if (k === 1 || (v > r.p.score)) r.el.classList.toggle('out', r.p.score < top()); }
+        for (const r of rows) { const n = Math.min(r.p.score, v); r.el.style.setProperty('--k', top() ? Math.min(r.p.score, top() * k) / top() : 0); if (n !== r.n) r.el.lastChild.textContent = r.n = n; if (k === 1 || (v > r.p.score)) { r.el.classList.toggle('out', r.p.score < top()); r.el.classList.toggle('won', k === 1 && r.p.score === top() && v > 0); } }
         if (t > .5 + len + REST) podium(false); return;
       }
       const n = Math.min(last(), 1 + Math.floor(t / RISE));   // suben del último al primero

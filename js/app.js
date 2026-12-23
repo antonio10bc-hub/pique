@@ -24,7 +24,7 @@ const fish = createFishing(sc, {
 const sab = createSabotage(sc, { fishing: fish, A, stolen: n => pop(n ? '−' + n : '¡Uf!', n ? '¡te ha robado el pez!' : 'no tenías puntos que robar') });
 const ev = createEvents(sc, { S, A, fishing: fish, sab, send: Room.act.taps, pop });
 let photo = null;   // la imagen del podio se prepara en cuanto sale, para tenerla lista al tocar «Compartir»
-const fin = createFinal(sc, A, R.ranking, d => { photo = null; const p = podiumImage({ ...d, sea: S.room?.sea, url: location.host }); photo = p; p.catch(() => {}); });
+const fin = createFinal(sc, A, R.ranking, d => { photo = null; const p = podiumImage({ ...d, mar: sc.photo(), url: location.host }); photo = p; p.catch(() => {}); });
 const feed = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'mine'; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 4200); };
 let panel = '';
 function fire(to) { if (ev.globo) return Room.act.pass(to); if (!ammo) return; const c = R.CATCH[ammo]; Room.act.attack(to); A.cast(); pop('¡Enviado!', `${c.you} ${S.room.players.find(p => p.id === to)?.name || ''}`); ammo = null; drawAmmo(); }

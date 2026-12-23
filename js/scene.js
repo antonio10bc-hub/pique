@@ -59,6 +59,7 @@ export function createScene(canvas) {
     // rompe el hielo donde se toca: abre un agujero y saltan trozos
     crack(x, z) { U.uHole.value[holes++ % 8].set(x, z, 1.5 + Math.random() * .9); for (const c of ICE) api.splash(x, .5, z, 7, 5, c, .34); },
     shatter() { for (let i = 0; i < 16; i++) api.splash((Math.random() * 2 - 1) * api.halfW, .5, -1 - Math.random() * 15, 5, 5, ICE[i % 3], .4); },
+    photo() { gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(ps, pc); return canvas; },   // photo: pinta el mar ahora mismo (tras girar el móvil no habría nada) y hay que copiarlo en ese momento
     tipColour: () => colour, shadow, item(k) {   // lo que se enseña al pescarlo: cada pez a su tamaño, y siempre dentro de un móvil
       const m = solid(geo(k)), b = new THREE.Box3().setFromObject(m).getSize(V2), front = FRONT.includes(k), w = front ? Math.max(b.x, b.y) : Math.max(b.y, b.z, b.x * .6); m.userData.yaw = front ? .25 : k === 'barco' ? 1 : Math.PI / 2 - .35; m.scale.setScalar(Math.min(1.3, (SHOW[k] || 2) / w));
       if (k === 'dorado') { const r = m.userData.rays = new THREE.Mesh(geo('rayos'), RAYS); r.renderOrder = 2; r.position.set(.7, .1, -.1); r.scale.setScalar(.8); m.material = SHINE; m.add(r); } return m; },
