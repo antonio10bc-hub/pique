@@ -25,6 +25,7 @@ export const A = {
   snip() { this.noise(4200, .05, .3, 'highpass', 3000); this.tone(1500, .05, .1, 'square', 900); }, horn() { const f = 150 + Math.random() * 90; this.tone(f, .55, .12, 'sawtooth'); this.tone(f * 1.5, .55, .08, 'square'); },
   gull() { for (let i = 0; i < 3; i++) this.tone(1250, .22, .12, 'sawtooth', 760, ac ? ac.currentTime + i * .27 : 0); }, ring() { [0, 7, 12].forEach((s, i) => this.tone(523 * 2 ** (s / 12), .16, .14, 'triangle', undefined, ac ? ac.currentTime + i * .06 : 0)); },
   reel() { this.tone(620 + Math.random() * 160, .04, .1, 'square', 420); }, knock() { this.noise(700, .07, .4, 'lowpass', 240); this.tone(210, .07, .2, 'square', 120); },
+  face(i) { const t = ac ? ac.currentTime : 0; [[9, 5, 9, 5, 9], [0, 4, 0, 4], [-9, -9, -10], [7, 5, 3, 0]][i].forEach((s, j) => this.tone(523 * 2 ** (s / 12), .12, .16, i === 2 ? 'sawtooth' : 'triangle', undefined, t + j * .1)); },
   boom() { this.noise(1800, .7, .7, 'lowpass', 70); this.tone(190, .5, .4, 'sawtooth', 32); },
   whistle() { const t = ac ? ac.currentTime : 0; [[0, .16], [.22, .75]].forEach(([a, d]) => { this.tone(2350, d, .16, 'square', 2250, t + a); this.tone(2420, d, .12, 'sine', 2380, t + a); this.noise(2600, d, .1, 'bandpass', 2400, t + a); }); this.noise(900, .5, .2, 'bandpass', 3000, t + .25); },
   tally(k) { this.tone(440 * 2 ** (k * 1.5), .06, .14, 'triangle'); }, step(n) { this.noise(500, .16, .4, 'lowpass', 120); this.tone(262 * 2 ** (n * 4 / 12), .22, .2, 'triangle'); },

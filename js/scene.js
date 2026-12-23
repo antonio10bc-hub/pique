@@ -7,7 +7,7 @@ import { createActors } from './actors.js';
 THREE.ColorManagement.enabled = false;
 
 export const RAYS = new THREE.MeshBasicMaterial({ vertexColors: true });
-const SHINE = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2e1a00 }), FRONT = ['cangrejo', 'temporal', 'globo', 'botella', 'cofre'], SHOW = { sardina: 1.35, dorada: 1.9, atun: 2.8, dorado: 1.9, botella: 1.7 };   // de frente, y cuánto ocupan
+const SHINE = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2e1a00 }), FRONT = ['cangrejo', 'temporal', 'globo', 'botella', 'cofre'], SHOW = { payaso: 1.5, salmon: 2.4, loro: 2.05, luna: 2.6, espada: 3, sardina: 1.35, dorada: 1.9, atun: 2.8, dorado: 1.9, botella: 1.7 };   // de frente, y cuánto ocupan
 const NB = 320, ICE = [[1, 1, 1], [.78, .94, 1], [.6, .85, .96]];
 export function createScene(canvas) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); gl.setPixelRatio(1); gl.outputColorSpace = THREE.LinearSRGBColorSpace;

@@ -14,6 +14,9 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/room.js`: anfitrión, entradas, relevo y vuelta tras recargar. `js/network.js` es la capa de red de El Caballero con otro prefijo.
 - `js/fishing.js`: el mar de cada jugador, picada y recogida. `js/sabotage.js`: lo que hace cada sabotaje al recibirlo; `js/actors.js`: cangrejo, gaviota y flota animados.
 - `js/events.js`: los eventos entre jugadores, en la pantalla de cada uno: duelo de anzuelos, pez globo, reto de la botella y cofre. Los arbitra el anfitrión en `rules.js` (`tickEvents`, `taps`, `pass`).
+- `js/caras.js`: las caritas con las que se contesta a un sabotaje.
+- `js/version.js`: huella de lo publicado. La escribe `npm test` (`tools/version.mjs`), así que **hay que pasar las pruebas antes de publicar**: con ella los móviles con una versión vieja se recargan solos en la portada o en la sala.
+- `img/enlace.jpg`: la imagen que sale al compartir el enlace. Su dirección completa está en `index.html`: si cambia el dominio, hay que cambiarla ahí.
 - `js/sea.js`: mar abierto en dos capas de bloques, el agua honda y una superficie translúcida con oleaje; las siluetas van entre las dos. `js/scene.js` y `js/models.js`: cámara, caña, siluetas y lo que se pesca.
 - `js/texts.js`: todo lo que se le dice al jugador en cada momento.
 - `js/final.js`: el fin de partida (cartel, recuento y podio) en cada pantalla, con el confeti de `js/confeti.js`.

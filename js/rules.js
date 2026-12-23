@@ -3,17 +3,22 @@
 // En el agua solo se ve una silueta. SIZE manda en todo lo que se nota antes de sacarla, para que nada delate qué es:
 // len: largo · need: segundos recogiendo · pull: fuerza con que tira · win: segundos para reaccionar · sp: velocidad
 export const SIZE = { 1: { len: 1.1, need: .5, pull: 0, win: 1.1, sp: 1.3 }, 2: { len: 1.8, need: 1, pull: .8, win: .95, sp: 1.2 }, 3: { len: 2.6, need: 1.6, pull: 1.1, win: .85, sp: 1.1 }, 4: { len: 3.6, need: 2.4, pull: 1.35, win: .75, sp: 1 } };
-export const CATCH = {   // pts: puntos · w: cuántos hay · sizes: siluetas que puede tener
-  sardina: { name: 'Sardina', pts: 1, w: 34, sizes: [1], kg: [.1, .3] },
-  dorada: { name: 'Dorada', pts: 2, w: 24, sizes: [2], kg: [1, 4] },
-  atun: { name: 'Atún', pts: 4, w: 12, sizes: [3, 4], kg: [40, 180] },
+export const CATCH = {   // pts: puntos · w: cuántos hay · sizes: siluetas que puede tener · t: tamaño para los retos (el pez de oro vale para cualquiera)
+  sardina: { name: 'Sardina', pts: 1, w: 24, sizes: [1], t: 1, kg: [.1, .3] },
+  payaso: { name: 'Pez payaso', pts: 2, w: 9, sizes: [1], t: 1, kg: [.1, .2] },
+  dorada: { name: 'Dorada', pts: 2, w: 13, sizes: [2], t: 2, kg: [1, 4] },
+  salmon: { name: 'Salmón', pts: 3, w: 7, sizes: [2], t: 2, kg: [3, 12] },
+  loro: { name: 'Pez loro', pts: 3, w: 5, sizes: [2], t: 2, kg: [2, 9] },
+  atun: { name: 'Atún', pts: 4, w: 7, sizes: [3, 4], t: 3, kg: [40, 180] },
+  luna: { name: 'Pez luna', pts: 5, w: 2, sizes: [4], t: 3, kg: [90, 300] },
+  espada: { name: 'Pez espada', pts: 6, w: 3, sizes: [3, 4], t: 3, kg: [60, 280] },
   dorado: { name: 'Pez de oro', pts: 10, w: 3, sizes: [1, 2], kg: [4, 9] },
   // sabotajes: al pescarlos eliges a quién. Los que llevan duel o pass abren además un juego entre dos (ver EVENTOS)
   hielo: { name: 'Hielo', sab: 'congela el mar a', you: 'congelas el mar a', verb: 'te ha congelado el mar', w: 5, secs: 5 },
   cangrejo: { name: 'Cangrejo', sab: 'rompe la caña a', you: 'rompes la caña a', verb: 'te ha roto la caña', w: 5, secs: 7.5 },
   barco: { name: 'Barquito', sab: 'manda una flota a', you: 'mandas una flota a', verb: 'te ha mandado una flota', w: 5, secs: 8 },
   temporal: { name: 'Temporal', sab: 'manda un temporal a', you: 'mandas un temporal a', verb: 'te ha mandado un temporal', w: 4, secs: 9 },
-  gaviota: { name: 'Gaviota', sab: 'roba peces a', you: 'robas peces a', verb: 'te ha robado', w: 4, secs: 3, steal: 3 },
+  gaviota: { name: 'Gaviota', sab: 'manda una gaviota a', you: 'mandas una gaviota a', verb: 'te ha mandado una gaviota', w: 4, secs: 5.2, steal: 3 },
   anzuelo: { name: 'Anzuelo cruzado', sab: 'cruza el anzuelo con', you: 'cruzas el anzuelo con', verb: 'ha cruzado su anzuelo contigo', w: 5, ev: true, secs: 7, win: 14, prize: 3 },
   globo: { name: 'Pez globo', sab: 'pasa un pez globo a', you: 'pasas un pez globo a', verb: 'te ha pasado un pez globo', w: 5, ev: true, prize: 3 },
   // para toda la sala: saltan nada más pescarlos
@@ -21,7 +26,8 @@ export const CATCH = {   // pts: puntos · w: cuántos hay · sizes: siluetas qu
   cofre: { name: 'Cofre', all: '¡A abrirlo entre todos!', w: 4, secs: 15, prize: 5 },
 };
 for (const k in CATCH) if (!CATCH[k].pts) Object.assign(CATCH[k], { pts: 0, sizes: [1, 2, 3, 4] });
-export const RETOS = { sardina: 'Saca una sardina: silueta pequeña', dorada: 'Saca una dorada: silueta mediana', atun: 'Saca un atún: silueta grande', dos: 'Saca dos peces cualquiera' };
+export const RETOS = { chico: 'Saca un pez pequeño', medio: 'Saca un pez mediano', grande: 'Saca un pez grande', dos: 'Saca dos peces cualquiera' };
+const TALLA = { chico: 1, medio: 2, grande: 3 };
 // cuando el agua se queda vacía: cuánto tarda en venir lo siguiente y cuántos vienen, casi siempre uno, a veces varios y a veces un rato sin nada
 export function nextArrival(rnd = Math.random, fever = false) { if (fever) return { wait: .1 + rnd() * .5, n: 2 + (rnd() * 3 | 0) }; const r = rnd(); return r < .62 ? { wait: .6 + rnd() * 1.6, n: 1 } : r < .84 ? { wait: .8 + rnd() * 1.6, n: 2 + (rnd() * 3 | 0) } : { wait: 4 + rnd() * 3, n: 1 }; }
 // TENSIÓN del sedal. f: { ten: lo que enseña la barra (0-1), vel: a qué ritmo sube, over: segundos que lleva al máximo }. Devuelve true si se rompe.
@@ -56,7 +62,7 @@ export function pickKind(sab = 'normal', rnd = Math.random, n = 4, m = {}) {   /
   const f = SABF[sab] ?? 1, u = m.luck || 0, w = k => { const c = CATCH[k]; return c.w * (c.sab ? m.stage === 'calma' ? 0 : f * (1 + u * .5) : c.all ? m.stage ? 0 : Math.min(1, 4 / n) : c.pts > 1 ? 1 + u : 1 - u * .5); }, ks = Object.keys(CATCH); let r = rnd() * ks.reduce((a, k) => a + w(k), 0);
   for (const k of ks) if ((r -= w(k)) <= 0) return k; return ks[0];
 }
-export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, reto: null, again: false, sea: '' });
+export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, gulls: [], reto: null, again: false, sea: '' });
 const fresh = () => ({ hit: 0, got: 0, snap: 0, kg: 0, k: '' });   // para los premios: sabotajes hechos y recibidos, sedales rotos y mejor captura
 export const ranking = room => [...room.players].sort((a, b) => b.score - a.score || b.n - a.n);
 const find = (room, id) => room.players.find(p => p.id === id);
@@ -65,27 +71,43 @@ export function join(room, id, name, bot = false) {
   const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); return old; }
   if (room.players.length >= MAX) return null;
   const color = COLORS.find(c => !room.players.some(p => p.color === c)) || COLORS[0];
-  const p = { id, name: cleanName(name), color, score: 0, n: 0, on: true, bot, ammo: null, last: 0, wins: 0, st: fresh() }; room.players.push(p); return p;
+  const p = { id, name: cleanName(name), color, score: 0, n: 0, on: true, bot, ammo: null, last: 0, run: 0, safe: 0, foe: null, wins: 0, st: fresh() }; room.players.push(p); return p;
 }
 export const addBot = room => { const free = BOTS.filter(b => !room.players.some(p => p.name === b)); return join(room, 'bot-' + Math.random().toString(36).slice(2, 8), free[Math.random() * free.length | 0] || 'Bot', true); };
 export const leave = (room, id) => { room.players = room.players.filter(p => p.id !== id); };
 export function start(room) {
   room.players = room.players.filter(p => p.on || p.bot); if (room.players.length < MIN) return false;
-  for (const p of room.players) Object.assign(p, { score: 0, n: 0, ammo: null, last: 0, st: fresh() });
-  Object.assign(room, { phase: 'count', left: 3.6, evs: [], evq: [], reto: null, again: !!room.sea, sea: nextSea(room.sea) }); return true;
+  for (const p of room.players) Object.assign(p, { score: 0, n: 0, ammo: null, last: 0, run: 0, safe: 0, foe: null, st: fresh() });
+  Object.assign(room, { phase: 'count', left: 3.6, evs: [], evq: [], gulls: [], reto: null, again: !!room.sea, sea: nextSea(room.sea) }); return true;
 }
+export const HITS = { gaviota: 3, barco: 5 };   // toques para espantar a la gaviota y barcos que hay que hundir para que la flota se retire
+// RACHA: peces seguidos sin que se rompa el sedal ni se escape uno. Desde el tercero cada pez vale 1 punto más, y desde el sexto, 2
+export const bonus = run => run >= 6 ? 2 : run >= 3 ? 1 : 0;
+export function worth(room, id, k) { const p = find(room, id), c = CATCH[k]; return !p || !c?.pts ? 0 : (c.pts + bonus((p.run || 0) + 1)) * (stage(room) === 'fiebre' ? 2 : 1); }   // lo que vale el siguiente pez
+export function lose(room, id) { const p = find(room, id); if (room.phase !== 'play' || !p?.run) return false; p.run = 0; return true; }
+// PROTECCIÓN: después de un sabotaje se está a salvo un rato, para que no se ceben con uno. Si ya no queda nadie más a quien mandárselo, no cuenta.
+export const SAFE = 4;
+export function targets(room, id) { const L = ranking(room).filter(p => p.id !== id && (p.on || p.bot)), free = L.filter(p => !(p.safe > 0)); return { all: L, free: free.length ? free : L }; }
 // devuelve true si la captura vale. now en ms: nadie saca dos cosas en menos de medio segundo
 export function land(room, id, k, now) {
   const p = find(room, id), c = Object.hasOwn(CATCH, k) ? CATCH[k] : null; if (room.phase !== 'play' || !p || !c || now - p.last < 500) return false;
   p.last = now; if (c.sab) p.ammo = k; else if (k === 'botella') { const L = Object.keys(RETOS); room.reto = { id: ++room.evn, k: L[Math.random() * L.length | 0], by: id, left: c.secs, got: {} }; } else if (c.all) room.evq.push({ k, by: id });
-  else { p.score += c.pts * (stage(room) === 'fiebre' ? 2 : 1); p.n++; const s = p.st ||= fresh(), kg = Math.round((c.kg[0] + Math.random() * (c.kg[1] - c.kg[0])) * 10) / 10; if (kg > s.kg) Object.assign(s, { kg, k }); const q = room.reto; if (q && !q.win) { q.got[id] = (q.got[id] || 0) + 1; if (q.k === k || q.k === 'dos' && q.got[id] >= 2) q.win = id; } } return true;
+  else { p.score += worth(room, id, k); p.n++; p.run = (p.run || 0) + 1; const s = p.st ||= fresh(), kg = Math.round((c.kg[0] + Math.random() * (c.kg[1] - c.kg[0])) * 10) / 10; if (kg > s.kg) Object.assign(s, { kg, k }); const q = room.reto; if (q && !q.win) { q.got[id] = (q.got[id] || 0) + 1; if (q.k === 'dos' ? q.got[id] >= 2 : !c.t || c.t === TALLA[q.k]) q.win = id; } } return true;
 }
 // gasta el sabotaje que tienes guardado: hace falta haberlo pescado antes
 export function attack(room, id, to) {
   const p = find(room, id), t = find(room, to); if (room.phase !== 'play' || !p?.ammo || !t || t === p) return null;
-  const k = p.ammo; p.ammo = null; (p.st ||= fresh()).hit++; (t.st ||= fresh()).got++; let got = 0; if (CATCH[k].steal) { got = Math.min(t.score, CATCH[k].steal); t.score -= got; p.score += got; }
-  if (CATCH[k].ev) room.evq.push(k === 'globo' ? { k, by: id, at: to } : { k, by: id, a: id, b: to }); return { k, from: id, to, got };
+  const k = p.ammo; p.ammo = null; (p.st ||= fresh()).hit++; (t.st ||= fresh()).got++; t.safe = (CATCH[k].secs || 8) + SAFE; t.foe = id; let n = 0; if (CATCH[k].steal) room.gulls.push({ n: n = ++room.evn, from: id, to, left: 25 });
+  if (CATCH[k].ev) room.evq.push(k === 'globo' ? { k, by: id, at: to } : { k, by: id, a: id, b: to }); return { k, from: id, to, n };
 }
+// GAVIOTA: vuela hasta la víctima, que puede espantarla. El robo se cuenta cuando su móvil dice cómo ha acabado (o a los 25 s, si no dice nada)
+export function gullDone(room, id, n, saved) {
+  const i = room.gulls.findIndex(g => g.n === n && g.to === id); if (room.phase !== 'play' || i < 0) return null; const [g] = room.gulls.splice(i, 1), t = find(room, g.to), p = find(room, g.from);
+  let got = 0; if (!saved && t && p) { got = Math.min(t.score, CATCH.gaviota.steal); t.score -= got; p.score += got; } return { k: 'gaviota', grab: true, from: g.from, to: g.to, got, saved: !!saved };
+}
+// REACCIONES: una carita a quien te acaba de fastidiar, una por sabotaje
+export const CARAS = ['risa', 'burla', 'enfado', 'llanto'];
+export function react(room, id, e) { const p = find(room, id), to = p?.foe; if (room.phase !== 'play' || !to || !Number.isInteger(e) || !CARAS[e] || !find(room, to)) return null; p.foe = null; return { react: e, from: id, to }; }
 export function snapped(room, id) { const p = find(room, id); if (room.phase !== 'play' || !p || (p.st ||= fresh()).snap >= 99) return false; p.st.snap++; return true; }
 // PREMIOS del podio: uno por tipo, y si hay empate se lo lleva quien quedó peor
 export function awards(room) {
@@ -96,12 +118,13 @@ export function awards(room) {
 }
 export function tick(room, dt) {   // true cuando cambia de fase
   if (room.phase !== 'count' && room.phase !== 'play') return false;
-  if (room.phase === 'play' && worldOf(room)) return false; room.left -= dt; if (room.left > 0) return false;
-  if (room.phase === 'count') { room.phase = 'play'; room.left = room.dur; } else { const m = Math.max(...room.players.map(p => p.score)); if (m > 0) for (const p of room.players) if (p.score === m) p.wins = (p.wins || 0) + 1; Object.assign(room, { phase: 'end', left: 0, evs: [], evq: [], reto: null }); } return true;
+  if (room.phase === 'play' && worldOf(room)) return false; for (const p of room.players) if (p.safe > 0) p.safe -= dt; room.left -= dt; if (room.left > 0) return false;
+  if (room.phase === 'count') { room.phase = 'play'; room.left = room.dur; } else { const m = Math.max(...room.players.map(p => p.score)); if (m > 0) for (const p of room.players) if (p.score === m) p.wins = (p.wins || 0) + 1; Object.assign(room, { phase: 'end', left: 0, evs: [], evq: [], gulls: [], reto: null }); } return true;
 }
 // los bots no ven peces: sacan algo cada pocos segundos y atacan casi siempre a quien va ganando
 export function botTurn(room, p, rnd = Math.random) {
-  if (p.ammo) { const o = ranking(room).filter(q => q !== p); return { to: (rnd() < .5 ? o[0] : o[rnd() * o.length | 0])?.id, wait: 2 + rnd() * 2 }; }
+  if (p.ammo) { const o = targets(room, p.id).free; return { to: (rnd() < .5 ? o[0] : o[rnd() * o.length | 0])?.id, wait: 2 + rnd() * 2 }; }
+  if (rnd() < .12) p.run = 0;   // a ellos también se les escapan
   const m = mood(room, p.id); return { k: pickKind(room.sab, rnd, room.players.length, m), wait: (3.2 + rnd() * 4) * (m.stage === 'fiebre' ? .55 : 1) };
 }
 // EVENTOS: juegos cortos que lleva el anfitrión. room.evs son los que están en marcha y room.evq los que esperan turno.
@@ -131,6 +154,7 @@ function close(room, e) {   // reparte los puntos y dice qué ha pasado
 }
 export function tickEvents(room, dt, rnd = Math.random) {   // ch: ha cambiado algo que hay que contar · out: finales
   const out = []; let ch = false; if (room.phase !== 'play') return { ch, out }; const L = seated(room), q = room.reto;
+  if (!worldOf(room)) for (const g of [...room.gulls]) { g.left -= dt; const b = find(room, g.to)?.bot; if (g.left <= 0 || b && g.left < 22) { const f = gullDone(room, g.to, g.n, b && rnd() < .35); if (f) out.push(f); } }
   if (q) { if (!worldOf(room)) q.left -= dt; if (q.win || q.left <= 0) { out.push(close(room, { ...q, k: 'botella' })); room.reto = null; } }
   for (const e of [...room.evs]) {
     const who = duo(e); if (e.k !== 'globo' || L.some(p => p.id !== e.at && !isBusy(room, p.id))) e.left -= dt;   // si no hay a quién pasárselo, el globo espera
@@ -150,6 +174,6 @@ const saneEv = e => !!e && ['anzuelo', 'globo', 'cofre'].includes(e.k) && [e.id,
 export function sane(r) {
   return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && [r.left, r.term, r.rev].every(Number.isFinite) && Array.isArray(r.players) && r.players.length <= MAX
     && r.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && Number.isFinite(p.score) && Number.isFinite(p.n)
-      && (p.wins === undefined || Number.isInteger(p.wins)) && (p.st === undefined || !!p.st && ['hit', 'got', 'snap', 'kg'].every(f => Number.isFinite(p.st[f]))))
-    && Array.isArray(r.evs) && r.evs.length <= MAX && r.evs.every(saneEv) && Array.isArray(r.evq) && r.evq.length < 60 && (r.reto === null || !!r.reto && Object.hasOwn(RETOS, r.reto.k) && Number.isFinite(r.reto.left));
+      && [p.wins, p.run, p.safe].every(v => v === undefined || Number.isFinite(v)) && (p.st === undefined || !!p.st && ['hit', 'got', 'snap', 'kg'].every(f => Number.isFinite(p.st[f]))))
+    && Array.isArray(r.gulls) && r.gulls.length < 60 && r.gulls.every(g => !!g && Number.isFinite(g.n) && Number.isFinite(g.left)) && Array.isArray(r.evs) && r.evs.length <= MAX && r.evs.every(saneEv) && Array.isArray(r.evq) && r.evq.length < 60 && (r.reto === null || !!r.reto && Object.hasOwn(RETOS, r.reto.k) && Number.isFinite(r.reto.left));
 }

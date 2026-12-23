@@ -9,6 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Pique">
 <title>Pique | Pesca y sabotaje entre amigos</title>
+<meta name="description" content="Pesca más que nadie y fastidia al resto con hielo, cangrejos y peces globo. De 2 a 10 jugadores, cada uno con su móvil.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Pique"><meta property="og:locale" content="es_ES"><meta property="og:url" content="https://pique-delta.vercel.app/">
+<meta property="og:title" content="¡Ven a pescar a Pique!"><meta property="og:description" content="Pesca más que nadie y fastidia al resto. Entra con tu móvil, sin instalar nada.">
+<meta property="og:image" content="https://pique-delta.vercel.app/img/enlace.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Un pez globo sobre el mar y el nombre del juego, Pique"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -20,8 +24,9 @@
 <section id="v-home" class="view">
   <header class="brand"><h1>Pique</h1><p>Pesca más que nadie. Y fastidia al resto.</p></header>
   <div class="sheet">
-    <div class="card"><label class="micro" for="name">Escribe tu nombre</label><input id="name" class="input" maxlength="14" placeholder="Pescador" autocomplete="off" spellcheck="false">
+    <div class="card"><label class="micro" for="name" id="name-t">Escribe tu nombre</label><input id="name" class="input" maxlength="14" placeholder="Pescador" autocomplete="off" spellcheck="false">
       <button id="create" class="btn gold big">Crear sala</button></div>
+    <button id="own" class="link" hidden>Prefiero crear otra sala</button>
     <form id="join" class="card"><label class="micro" for="incode">¿Te han pasado un código?</label><div class="row"><input id="incode" class="input code" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn olive">Entrar</button></div></form>
   </div>
 </section>
@@ -38,7 +43,7 @@
 </section>
 
 <section id="v-play">
-  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div></div><div id="time"></div><div id="mode"></div><button class="gear" id="out" data-quit aria-label="Salir de la partida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M10 12h10M16 7.5l4.5 4.5-4.5 4.5"/></svg></button><ul id="feed"></ul><div id="big"></div>
+  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div><b id="racha" hidden></b></div><div id="time"></div><div id="mode"></div><button class="gear" id="out" data-quit aria-label="Salir de la partida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M10 12h10M16 7.5l4.5 4.5-4.5 4.5"/></svg></button><ul id="feed"></ul><div id="caras" hidden><b id="caras-t"></b><div id="caras-l"></div></div><div id="big"></div>
   <div id="chest" hidden><span>Quedan</span><b id="ch-n"></b><span id="ch-l"></span><div class="bar"><i id="ch-b"></i></div><small id="ch-s"></small></div>
   <div id="foot">
   <div id="ammo" class="card" hidden><b id="ammo-t"></b><p id="ammo-s"></p><div id="ammo-l"></div></div>

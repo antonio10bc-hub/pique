@@ -5,7 +5,9 @@ import { createSabotage } from './sabotage.js';
 import * as Room from './room.js';
 import * as R from './rules.js';
 import { createEvents } from './events.js';
-import { guide, choose, PASS, NOTE, HELP, STAGE } from './texts.js';
+import { guide, choose, PASS, note, streak, HELP, STAGE } from './texts.js';
+import { cara, DICE, HACE } from './caras.js';
+import { V } from './version.js';
 import { A } from './audio.js';
 import { createFinal, wins } from './final.js';
 import { podiumImage, shareImage } from './compartir.js';
@@ -13,15 +15,15 @@ import { createHelp } from './ayuda.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
-const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${esc(big)}<small>${esc(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; $('pop').append(d); setTimeout(() => d.remove(), 1200); };
+const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${esc(big)}<small>${esc(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), 1200); };
 
 const sc = createScene($('c'));
 let ammo = null, view = 'home', phase = '', secs = -1;
 const fish = createFishing(sc, {
-  cast: () => A.cast(), plop: () => A.plop(), bite: () => { A.bite(); buzz(60); }, hook: () => A.hook(), early: () => pop('¡Antes de tiempo!', 'espera a que se hunda'), miss: () => { A.miss(); pop('Se ha ido', 'toca en cuanto se hunda'); }, holding: () => !!ammo, aside: () => ev.duel || !!ev.globo, pull: p => p && A.strain(), mood: () => S.room ? R.mood(S.room, S.id) : {}, snap: () => { Room.act.snap(); A.snap(); pop('¡Se ha roto el sedal!', 'suelta cuando tire'); },
-  land(k) { const c = R.CATCH[k], y = innerHeight * (innerHeight < 480 ? .5 : .14); Room.act.land(k); if (c.sab) { ammo = k; A.sab(); pop('¡' + c.name + '!', '¡para fastidiar a otro!', undefined, y); drawAmmo(); } else { c.all ? A.sab() : A.land(c.pts); pop(c.pts ? '+' + c.pts * (R.stage(S.room) === 'fiebre' ? 2 : 1) : '¡' + c.name + '!', c.all || c.name, undefined, y); } },
+  cast: () => A.cast(), plop: () => A.plop(), bite: () => { A.bite(); buzz(60); }, hook: () => A.hook(), early: () => pop('¡Antes de tiempo!', 'espera a que se hunda'), miss: () => { Room.act.miss(); A.miss(); pop('Se ha ido', 'toca en cuanto se hunda'); }, holding: () => !!ammo, aside: () => ev.duel || !!ev.globo, pull: p => p && A.strain(), mood: () => S.room ? R.mood(S.room, S.id) : {}, snap: () => { Room.act.snap(); A.snap(); pop('¡Se ha roto el sedal!', 'suelta cuando tire'); },
+  land(k) { const c = R.CATCH[k], y = innerHeight * (innerHeight < 480 ? .5 : .14), pts = R.worth(S.room, S.id, k), run = (Room.mine()?.run || 0) + 1; Room.act.land(k); sab.landed(); if (c.sab) { ammo = k; A.sab(); pop('¡' + c.name + '!', '¡para fastidiar a otro!', undefined, y); drawAmmo(); } else { c.all ? A.sab() : A.land(c.pts); pop(c.pts ? '+' + pts : '¡' + c.name + '!', c.all || c.name + (R.bonus(run) ? `, racha de ${run}` : ''), undefined, y); } },
 });
-const sab = createSabotage(sc, { fishing: fish, A, stolen: n => pop(n ? '−' + n : '¡Uf!', n ? '¡te ha robado el pez!' : 'no tenías puntos que robar') });
+const sab = createSabotage(sc, { fishing: fish, A, gull: (n, ok) => Room.act.gull(n, ok), score: () => Room.mine()?.score || 0, saved: (t, s) => { A.ring(); pop(t, s); } });
 const ev = createEvents(sc, { S, A, fishing: fish, sab, send: Room.act.taps, pop });
 let photo = null;   // la imagen del podio se prepara en cuanto sale, para tenerla lista al tocar «Compartir»
 const fin = createFinal(sc, A, R.ranking, d => { photo = null; const p = podiumImage({ ...d, mar: sc.photo(), url: location.host }); photo = p; p.catch(() => {}); });
@@ -29,16 +31,20 @@ const feed = (t, bad) => { const li = document.createElement('li'); li.textConte
 let panel = '';
 function fire(to) { if (ev.globo) return Room.act.pass(to); if (!ammo) return; const c = R.CATCH[ammo]; Room.act.attack(to); A.cast(); pop('¡Enviado!', `${c.you} ${S.room.players.find(p => p.id === to)?.name || ''}`); ammo = null; drawAmmo(); }
 function drawAmmo() {   // a quién: el sabotaje que has pescado o, si lo tienes encima, el pez globo. Solo se rehace si cambia, para no comerse un toque
-  const g = ev.globo, on = !!S.room && !ev.duel && !ev.chest && (g || ammo), L = on ? R.ranking(S.room).filter(p => p.id !== S.id && (p.on || p.bot)) : [], busy = p => g && R.isBusy(S.room, p.id), tx = on && (g ? PASS : choose(ammo)), key = on ? [g ? g.id : ammo, ...L.map(p => p.id + p.score + busy(p))].join() : ''; if (key === panel) return; panel = key;
-  $('ammo').hidden = !on; if (!on) return; $('ammo').classList.toggle('hot', !!g); $('ammo-t').textContent = tx.t; $('ammo-s').textContent = tx.s;
-  $('ammo-l').innerHTML = L.map(p => `<button class="btn who" data-to="${esc(p.id)}" style="--c:${p.color}" ${busy(p) ? 'disabled' : ''}><i></i><span>${esc(p.name)}</span><b>${p.score}</b></button>`).join('');
+  const g = ev.globo, on = !!S.room && !ev.duel && !ev.chest && (g || ammo), { all: L, free } = on ? R.targets(S.room, S.id) : { all: [], free: [] }, busy = p => g ? R.isBusy(S.room, p.id) : !free.includes(p), tx = on && (g ? PASS : choose(ammo)), key = on ? [g ? g.id : ammo, ...L.map(p => p.id + p.score + busy(p))].join() : ''; if (key === panel) return; panel = key;
+  $('ammo').hidden = !on; if (!on) return; $('ammo').classList.toggle('hot', !!g); $('ammo').classList.toggle('many', L.length > 6); $('ammo-t').textContent = tx.t; $('ammo-s').textContent = tx.s;
+  $('ammo-l').innerHTML = L.map(p => `<button class="btn who" data-to="${esc(p.id)}" style="--c:${p.color}" ${busy(p) ? 'disabled' : ''}><i></i><span>${esc(p.name)}</span>${!g && busy(p) ? '<em>A salvo</em>' : `<b>${p.score}</b>`}</button>`).join('');
 }
+// caritas: al recibir un sabotaje puedes contestar una vez, durante unos segundos
+let reply = 0; const answer = id => { const n = S.room.players.find(p => p.id === id)?.name; if (!n) return; $('caras-t').textContent = `Contesta a ${n}`; reply = 7; };
+$('caras-l').innerHTML = DICE.map((t, i) => `<button data-e="${i}" aria-label="${t}">${cara(i)}</button>`).join('');
+$('caras-l').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b && reply > 0) { reply = 0; A.hook(); Room.act.react(+b.dataset.e); } });
 $('ammo-l').addEventListener('click', e => { const b = e.target.closest('[data-to]'); if (b) fire(b.dataset.to); });
 
 // ---------- pantallas ----------
 let count = 0;
 const waiting = t => { $('list').innerHTML = $('durs').innerHTML = $('sabs').innerHTML = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
-function show(v) { view = v; body.dataset.v = v; }
+function show(v) { view = v; body.dataset.v = v; refresh(); }
 const chips = (el, list, val, key, txt = x => x) => el.innerHTML = list.map(x => `<button class="chip ${x === val ? 'on' : ''}" data-k="${key}" data-x="${x}" ${S.host ? '' : 'disabled'}>${txt(x)}</button>`).join('');
 function render(r) {
   const me = Room.mine(), seated = r.players.filter(p => p.on || p.bot);
@@ -55,7 +61,7 @@ function render(r) {
   if (r.phase === 'end') { const few = seated.length < R.MIN; $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; $('again').disabled = few; $('again').textContent = few ? 'Falta otro jugador' : '¡Otra ronda!'; }
 }
 function onPhase(was) {
-  if (phase !== 'play') body.dataset.mode = '';
+  if (phase !== 'play') body.dataset.mode = ''; reply = 0;
   if (phase !== 'end') fin.stop();
   if (phase === 'lobby') { show('lobby'); fish.clear(); sab.clear(); ev.clear(); ammo = null; drawAmmo(); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); $('mode').textContent = ''; mode = ''; } }
@@ -65,21 +71,36 @@ function onPhase(was) {
 }
 Room.init({
   state: render, note: say, out: m => { phase = ''; goHome(); say(m); }, slow: () => say('El anfitrión no contesta. ¿Está bien el código?'),
+  old: () => update(true),
   net: st => { $('net').textContent = st === 'connected' ? '' : 'Conectando…'; },
   fx(f) {
-    const n = id => S.room.players.find(p => p.id === id)?.name || 'Alguien', c = R.CATCH[f.k], P = c.prize;
+    const n = id => S.room.players.find(p => p.id === id)?.name || 'Alguien';
+    if (f.react !== undefined) { if (f.to === S.id) { A.face(f.react); const d = document.createElement('div'); d.className = 'face'; d.innerHTML = `${cara(f.react)}<small>${esc(n(f.from))} ${HACE[f.react]}</small>`; d.style.cssText = `left:${innerWidth / 2}px;top:${innerHeight * .46}px`; $('pop').append(d); setTimeout(() => d.remove(), 1900); } return; }
+    const c = R.CATCH[f.k], P = c.prize;
+    if (f.grab) { const me = f.to === S.id, my = f.from === S.id; feed(f.saved ? me ? `Espantas la gaviota de ${n(f.from)}` : `${n(f.to)} espanta ${my ? 'tu gaviota' : `la gaviota de ${n(f.from)}`}` : f.got ? `La gaviota ${me ? 'te' : 'le'} roba ${f.got}${me ? '' : ` a ${n(f.to)}`}` : 'La gaviota vuelve sin nada', me && !f.saved);
+      if (me) f.saved ? pop('¡Fuera!', 'no te ha robado nada') : pop(f.got ? '−' + f.got : '¡Uf!', f.got ? '¡te ha robado!' : 'no tenías puntos que robar'); else if (my && f.got) pop('+' + f.got, 'tu gaviota ha robado', undefined, innerHeight * .2); return; }
     if (f.end) { ev.end(f); const w = f.win === S.id ? 'Tú' : n(f.win), me = f.win === S.id; feed({
       anzuelo: f.win ? f.lose === S.id ? `${w} te gana el tirón` : `${w} ${me ? 'le ganas' : 'le gana'} el tirón a ${n(f.lose)}` : 'El tirón acaba en empate', globo: f.lose === S.id ? `Te ha explotado el pez globo (−${f.got})` : `¡PUM! Le explota a ${n(f.lose)} (−${f.got})`,
       botella: f.win ? `${w} ${me ? 'cumples' : 'cumple'} el reto (+${P})` : 'Nadie ha cumplido el reto', cofre: f.win ? `${w} ${me ? 'abres' : 'abre'} el cofre (+${P})` : 'El cofre se hunde' }[f.k], f.lose === S.id); return; }
-    feed(f.to === S.id ? `${n(f.from)} ${c.verb}${f.got ? ` (−${f.got})` : ''}` : f.from === S.id ? `Tú ${c.you} ${n(f.to)}` : `${n(f.from)} ${c.sab} ${n(f.to)}`, f.to === S.id);
-    if (f.to === S.id) { if (!c.ev) sab.hit(f.k, f.got); if (f.k !== 'gaviota') pop('¡' + c.name + '!', `${n(f.from)} ${c.verb}`); buzz([80, 40, 80]); }
+    feed(f.to === S.id ? `${n(f.from)} ${c.verb}` : f.from === S.id ? `Tú ${c.you} ${n(f.to)}` : `${n(f.from)} ${c.sab} ${n(f.to)}`, f.to === S.id);
+    if (f.to === S.id) { if (!c.ev) sab.hit(f.k, f.n); answer(f.from); pop('¡' + c.name + '!', `${n(f.from)} ${c.verb}`); buzz([80, 40, 80]); }
   },
 });
+// VERSIÓN: si hay otra más nueva publicada, se recarga solo (nunca en plena ronda) y vuelve a su sala. Si el viejo es el otro, se avisa.
+let stale = false, asking = false, asked = -1e4;
+async function update(odd) {
+  if (stale || asking || performance.now() - asked < 8000) return; asking = true; asked = performance.now();
+  try { const t = await (await fetch('./js/version.js', { cache: 'no-store' })).text(), n = /'(\w+)'/.exec(t)?.[1]; if (n && n !== V && sessionStorage.getItem('pique.upd') !== n) { stale = n; refresh(); } else if (odd && !S.host && !S.ok) say('El anfitrión tiene una versión antigua: que recargue la página'); } catch {} asking = false;
+}
+function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby')) { sessionStorage.setItem('pique.upd', stale); stale = false; location.reload(); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
 function goHome() { settings(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(false); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
-$('create').onclick = () => { A.start(); A.hook(); phase = ''; Room.create(nameOf()); };
+let invite = ''; const invited = c => { invite = c; $('v-home').classList.toggle('inv', !!c); $('name-t').textContent = c ? `Te invitan a la sala ${c}. Escribe tu nombre` : 'Escribe tu nombre'; $('create').textContent = c ? 'Entrar en la sala' : 'Crear sala'; $('own').hidden = !c; };   // con un enlace de sala, el botón grande es entrar
+$('own').onclick = () => { $('incode').value = ''; invited(''); };
+$('create').onclick = () => { if (invite) return $('join').requestSubmit();  A.start(); A.hook(); phase = ''; Room.create(nameOf()); };
 $('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return say('El código tiene 5 letras o números'); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = $('again').onclick = () => { A.hook(); Room.act.start(); }; $('tolobby').onclick = () => Room.act.lobby(); $('bot').onclick = () => { A.plop(); Room.act.bot(); };
@@ -97,7 +118,7 @@ addEventListener('storage', e => { if (e.key === 'pique.snd' && A.on !== (e.newV
 addEventListener('pointerdown', () => A.start(), { once: true }); document.addEventListener('visibilitychange', () => A.hold(document.hidden));
 
 // ---------- mano ----------
-const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } fish.down(x, y); };
+const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } if (!sab.tap(x, y)) fish.down(x, y); };
 $('v-end').addEventListener('pointerdown', e => { if (!e.target.closest('button')) fin.skip(); });
 $('c').addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX, e.clientY); }); addEventListener('pointerup', () => fish.release()); addEventListener('pointercancel', () => fish.release()); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute();   // M: silencio total, menos al escribir
@@ -114,9 +135,11 @@ function frame(dt) {
     ev.sync(); if (!ev.duel && !ev.chest) sab.step(dt); if (phase === 'play' && !ev.chest) sab.now === 'hielo' && !ev.duel ? fish.show(dt, T) : fish.step(dt, T); if (ammo && !R.ranking(r).some(p => p.id !== S.id && (p.on || p.bot))) ammo = null; ev.frame(dt, T); drawAmmo(); hud();
     const s = Math.ceil(r.left); if (s !== secs) { secs = s; $('time').textContent = phase === 'count' ? '' : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('hurry', phase === 'play' && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 ? '' : s; if (s <= 3) A.tick(); } else { $('big').textContent = ''; if (s <= 10) A.tick(); } }
     const md = R.stage(r); if (md !== mode) { const was = mode; mode = md; $('mode').textContent = STAGE[md] || ''; body.dataset.mode = md; if (md === 'fiebre') { A.fever(); buzz([60, 40, 60, 40, 120]); pop('¡Fiebre!', 'más peces y puntos dobles'); } else if (was === 'calma' && phase === 'play') pop('¡Ojo!', 'ya hay sabotajes en el agua'); }
-    const st = fish.st, now = ev.duel || ev.chest ? null : sab.now, [t, sub, cls = ''] = guide({ phase, sea: R.MARES[r.sea], chest: ev.chest, sab: now, cut: sab.broke, duel: ev.duel, held: !!ammo, st, pull: fish.pull, hold: fish.hold, coming: fish.coming, fish: fish.F.length, shown: fish.shown });
+    const st = fish.st, now = ev.duel || ev.chest ? null : sab.now, [t, sub, cls = ''] = guide({ phase, sea: R.MARES[r.sea], chest: ev.chest, sab: now, cut: sab.broke, duel: ev.duel, held: !!ammo, globo: !!ev.globo, st, pull: fish.pull, hold: fish.hold, coming: fish.coming, fish: fish.F.length, shown: fish.shown });
     if (t + sub + cls !== hintKey) { hintKey = t + sub + cls; $('hint').textContent = t; $('hint').className = cls; $('sub').textContent = sub; }
-    $('fx-t').hidden = !now; if (now) $('fx-t').textContent = NOTE[now]; $('fx').hidden = !now; $('fx').firstElementChild.style.transform = `scaleX(${sab.k})`; $('fight').hidden = st !== 'fight' || sab.stop || !!ev.chest; if (st === 'fight') { $('prog').style.transform = `scaleX(${fish.prog})`; $('ten').style.transform = `scaleX(${fish.ten})`; }
+    const nt = now && !(sab.broke && now !== 'cangrejo') ? note(now, sab.hits) : ''; $('fx-t').hidden = !nt; if ($('fx-t').textContent !== nt) $('fx-t').textContent = nt; $('fx').hidden = !nt;
+    const rn = phase === 'play' && !ev.chest ? streak(Room.mine()?.run || 0) : ''; if ($('racha').textContent !== rn) { $('racha').textContent = rn; $('racha').hidden = !rn; }
+    reply -= dt; $('caras').hidden = !(reply > 0) || phase !== 'play' || ev.duel || !!ev.chest; $('fx').firstElementChild.style.transform = `scaleX(${sab.k})`; $('fight').hidden = st !== 'fight' || sab.stop || !!ev.chest; if (st === 'fight') { $('prog').style.transform = `scaleX(${fish.prog})`; $('ten').style.transform = `scaleX(${fish.ten})`; }
   }
   sc.frame(dt, T); A.frame(fish.st === 'fight' ? .35 + fish.ten * .65 : 0, sc.storm);
 }
@@ -126,7 +149,7 @@ self.pique = { S, A, sc, fish, sab, ev, fin, frame, press, act: Room.act };   //
 
 // ---------- arranque: enlace de sala, volver tras recargar y simulador ----------
 try { $('name').value = Q.get('name') || localStorage.getItem('pique.name') || ''; } catch {}
-const link = R.cleanCode(Q.get('sala')); if (link) $('incode').value = link;
+const link = R.cleanCode(Q.get('sala')); if (link) { $('incode').value = link; if (link.length === 5) invited(link); }
 sc.sea('dia'); show('home');
 if (Q.get('crear')) Room.create(Q.get('name') || 'Ana', R.cleanCode(Q.get('crear')));
 else if (Q.get('auto') && link) $('join').requestSubmit();

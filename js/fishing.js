@@ -49,7 +49,7 @@ export function createFishing(sc, on) {
       if (st === 'fly') { const k = Math.min(1, t / .5); B.set(from.x + (to.x - from.x) * k, from.y * (1 - k) + Math.sin(k * Math.PI) * 3, from.z + (to.z - from.z) * k); if (k === 1) { sc.ripple(B.x, B.z, .35); sc.splash(B.x, y, B.z, 9, 3); on.plop?.(); for (const f of F) if (f.s === 'swim' && Math.hypot(f.x - B.x, f.z - B.z) < .8) flee(f); set('wait'); } }
       else if (st === 'wait') { const lim = sc.halfW; B.x = Math.max(-lim, Math.min(lim, B.x + (Math.sin(time * .9) * rough * 1.6 + sc.push) * dt)); B.z = Math.max(-18, Math.min(-1, B.z + Math.cos(time * .7) * rough * dt)); }
       if (st === 'wait') B.y = y + .1 - (cur && Math.hypot(cur.x - B.x, cur.z - B.z) < cur.q.len * .5 + .3 ? Math.max(0, Math.sin(time * 13)) * .3 : 0);
-      else if (st === 'bite') { B.y = y - .75 + Math.sin(time * 40) * .1; sc.bend = .35; if (t > cur.q.win * (1 - rough * .35)) { on.miss?.(); flee(cur); cur = null; set('wait'); } }
+      else if (st === 'bite') { B.y = y - .75 + Math.sin(time * 40) * .1; sc.bend = .35; if (t > cur.q.win * (1 - rough * .35)) { on.miss?.(true); flee(cur); cur = null; set('wait'); } }
       else if (st === 'fight') {
         const q = cur.q, force = q.pull + rough * .5; cur.s = 'hook'; pt -= dt * (pull && hold ? .3 : 1); if (force <= .1) pull = false; else if (pt < 0) { pull = !pull; pt = pull ? R(.7, 1.2) : R(.8, 1.5); on.pull?.(pull); }
         if (hold) { prog += dt / q.need * (pull ? .25 : 1) * (1 - rough * .3); } else prog = Math.max(0, prog - dt * .1); const snap = strain(L, hold, pull, force, dt); sc.bend = .3 + L.ten * .6;   // mientras no sueltes, el pez sigue tirando

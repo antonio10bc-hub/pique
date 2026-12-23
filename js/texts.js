@@ -1,16 +1,19 @@
 // TEXTOS de la partida: qué hacer en cada momento. Todo lo que se le dice al jugador mientras pesca sale de aquí.
-import { CATCH } from './rules.js';
+import { CATCH, HITS, bonus } from './rules.js';
 // lo que hace cada cosa que se manda a otro, para el panel de elegir
 export const WHAT = {
-  hielo: 'No podrá pescar hasta que rompa el hielo.', cangrejo: 'Le corta la caña y tendrá que arreglarla.', barco: 'Una flota le tapa el mar y le arrastra el corcho.',
-  temporal: 'Le pican menos y los peces tiran más.', gaviota: `Le roba hasta ${CATCH.gaviota.steal} puntos y te los trae.`, anzuelo: `Duelo a toques: quien gane le quita ${CATCH.anzuelo.prize} puntos al otro.`, globo: `Si le explota, pierde ${CATCH.globo.prize} puntos.`,
+  hielo: 'No podrá pescar hasta que rompa el hielo.', cangrejo: 'Le corta la caña y tendrá que arreglarla.', barco: 'Una flota le tapa el mar hasta que hunda unos cuantos.',
+  temporal: 'Le pican menos y tiran más, hasta que saque algo.', gaviota: `Le roba hasta ${CATCH.gaviota.steal} puntos, si no la espanta.`, anzuelo: `Duelo a toques: quien gane le quita ${CATCH.anzuelo.prize} puntos al otro.`, globo: `Si le explota, pierde ${CATCH.globo.prize} puntos.`,
 };
 export const choose = k => ({ t: `${CATCH[k].name}: ¿a quién se lo mandas?`, s: `${WHAT[k]} Toca un nombre para seguir pescando.` });
 export const PASS = { t: '¡Pásalo antes de que explote!', s: `Toca un nombre. Si te explota, pierdes ${CATCH.globo.prize} puntos.` };
 // sabotajes que no te paran: se avisan aparte, y debajo sigue diciendo cómo pescar
-export const NOTE = { barco: 'Flota: los barcos arrastran tu corcho', temporal: 'Temporal: pican menos y tiran más', gaviota: '¡Una gaviota viene a robarte!', hielo: 'Mar helado', cangrejo: 'Cangrejo en la caña' };
+export const NOTE = { barco: 'Toca los barcos para hundirlos', temporal: 'Temporal: saca algo para que amaine', gaviota: '¡Viene a robarte!', hielo: 'Mar helado', cangrejo: 'Cangrejo en la caña' };
 // aviso fijo bajo el reloj según el momento de la ronda
 export const STAGE = { calma: 'Calma: solo peces', fiebre: '¡Fiebre! ×2' };
+export const note = (k, hits) => NOTE[k] + (HITS[k] ? ` (${Math.min(hits, HITS[k])}/${HITS[k]})` : '');
+// racha de peces seguidos: qué te da ya o qué falta para que dé algo
+export const streak = n => n < 2 ? '' : bonus(n + 1) ? `Racha ${n}: +${bonus(n + 1)}` : `Racha ${n}`;
 // frase grande, explicación pequeña y estilo. s: { phase, chest, sab, cut, duel, globo, held, st, pull, hold, coming, fish, shown }
 export function guide(s) {
   if (s.phase !== 'play') return ['Prepárate', s.sea ? `${s.sea}. Gana quien sume más puntos` : 'Gana quien sume más puntos'];
@@ -18,7 +21,8 @@ export function guide(s) {
   if (s.duel) return ['¡Toca sin parar!', 'Toca en cualquier sitio, lo más rápido que puedas', 'bite'];
   if (s.sab === 'hielo') return ['¡Rompe el hielo a toques!', 'Toca el mar hasta que se rompa todo'];
   if (s.sab === 'cangrejo') return s.cut ? ['¡Toca para arreglar la caña!', 'Cuanto más rápido toques, antes vuelves a pescar'] : ['¡Va a cortarte la caña!', 'Prepárate para arreglarla a toques'];
-  if (s.held) return ['', ''];   // lo dice el panel
+  if (s.sab === 'gaviota' && !s.cut && !['bite', 'fight'].includes(s.st)) return ['¡Espanta a la gaviota!', `Tócala ${HITS.gaviota} veces antes de que te robe`];
+  if (s.held || s.globo && !['bite', 'fight'].includes(s.st)) return ['', ''];   // lo dice el panel
   switch (s.st) {
     case 'fly': return ['Lanzando…', 'Espera a que el corcho caiga al agua'];
     case 'wait': return s.coming ? ['¡Viene uno! No toques aún', 'Toca justo cuando el corcho se hunda'] : ['Espera a que piquen', 'O toca otro sitio para lanzar allí'];
