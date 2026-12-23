@@ -24,3 +24,5 @@ Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto e
 ## Límites de la base
 - Cada móvil cuenta al anfitrión lo que ha pescado. El anfitrión limita la frecuencia, pero no puede comprobar que el pez existiera.
 - Los servidores MQTT son públicos y gratuitos, como en El Caballero.
+
+**Icono:** es el 2 de `iconos.html` (dibujado en `js/iconos.js`); los PNG están en `icons/`.
