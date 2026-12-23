@@ -15,7 +15,7 @@
 <body data-v="home">
 <canvas id="c"></canvas>
 
-<nav id="top"><button class="gear" id="b-info" aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button><button class="gear" id="b-set" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav>
+<nav id="top"><button id="mesa" aria-label="Código de la sala: toca para invitar"><small>Código</small><b id="code"></b></button><button class="gear" id="b-info" aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button><button class="gear" id="b-set" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav>
 
 <section id="v-home" class="view">
   <header class="brand"><h1>Pique</h1><p>Pesca más que nadie. Y fastidia al resto.</p></header>
@@ -31,7 +31,7 @@
   <header class="brand small"><h1>Pique</h1></header>
   <div class="sheet">
     <div class="card players"><div class="ch"><span class="micro">Jugadores</span><span class="micro"><b id="count">0</b> de 10</span></div><ul id="list"></ul>
-      <div class="row inv"><div><span class="micro">Código</span><div id="code" class="bigcode"></div></div><button id="share" class="btn olive">Invitar</button></div><button id="bot" class="btn warm block">Añadir bot</button></div>
+      <div class="acts"><button id="share" class="btn olive">Invitar</button><button id="bot" class="btn warm">Añadir bot</button></div></div>
     <div class="card opts"><div><span class="micro">Tiempo</span><div id="durs" class="chips"></div></div><div><span class="micro">Sabotajes</span><div id="sabs" class="chips"></div></div></div>
     <div class="go"><button id="start" class="btn gold big">¡A jugar!</button><p id="net"></p></div>
   </div>
