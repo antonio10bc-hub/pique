@@ -7,6 +7,7 @@ import * as R from './rules.js';
 import { createEvents } from './events.js';
 import { guide, choose, PASS, NOTE, HELP } from './texts.js';
 import { A } from './audio.js';
+import { createFinal } from './final.js';
 import { createHelp } from './ayuda.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
@@ -21,6 +22,7 @@ const fish = createFishing(sc, {
 });
 const sab = createSabotage(sc, { fishing: fish, A, stolen: n => pop(n ? '−' + n : '¡Uf!', n ? '¡te ha robado el pez!' : 'no tenías puntos que robar') });
 const ev = createEvents(sc, { S, A, fishing: fish, sab, send: Room.act.taps, pop });
+const fin = createFinal(sc, A, R.ranking);
 const feed = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'mine'; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 4200); };
 let panel = '';
 function fire(to) { if (ev.globo) return Room.act.pass(to); if (!ammo) return; const c = R.CATCH[ammo]; Room.act.attack(to); A.cast(); pop('¡Enviado!', `${c.you} ${S.room.players.find(p => p.id === to)?.name || ''}`); ammo = null; drawAmmo(); }
@@ -48,13 +50,14 @@ function render(r) {
   }
   if (me) sc.rod(me.color);
   $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
-  if (r.phase === 'end') { const k = R.ranking(r), top = k[0], tie = k[1] && k[1].score === top.score; $('win').textContent = tie ? '¡Empate!' : top.id === S.id ? '¡Has ganado!' : `Gana ${top.name}`;
-    $('table').innerHTML = k.map((p, i) => `<li class="${p.id === S.id ? 'me' : ''}" style="--c:${p.color}"><em>${i + 1}</em><i></i><span>${esc(p.name)}</span><small>${p.n} ${p.n === 1 ? 'pez' : 'peces'}</small><b>${p.score}</b></li>`).join(''); $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; }
+  if (r.phase === 'end') { const few = seated.length < R.MIN; $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; $('again').disabled = few; $('again').textContent = few ? 'Falta otro jugador' : '¡Otra ronda!'; }
 }
 function onPhase(was) {
+  if (phase !== 'end') fin.stop();
   if (phase === 'lobby') { show('lobby'); fish.clear(); sab.clear(); ev.clear(); ammo = null; drawAmmo(); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); } }
-  if (phase === 'end') { ev.clear(); sab.clear(); fish.clear(); ammo = null; drawAmmo(); show('end'); A.end(); }
+  if (phase === 'end') { const live = was === 'play' && view === 'play', b = sc.bob.position; if (live && sc.lineTo) sc.splash(b.x, .4, b.z, 16, 5);   // fuera cañas: lo que hubiera a medias se pierde
+    settings(false); ev.clear(); sab.clear(); fish.clear(); ammo = null; drawAmmo(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.play(S.room, S.id, live); if (live) buzz([120, 60, 260]); }
   A.play(phase === 'play');
 }
 Room.init({
@@ -69,7 +72,7 @@ Room.init({
     if (f.to === S.id) { if (!c.ev) sab.hit(f.k, f.got); if (f.k !== 'gaviota') pop('¡' + c.name + '!', `${n(f.from)} ${c.verb}`); buzz([80, 40, 80]); }
   },
 });
-function goHome() { settings(false); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); A.play(false); }
+function goHome() { settings(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); A.play(false); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
@@ -91,6 +94,7 @@ addEventListener('pointerdown', () => A.start(), { once: true }); document.addEv
 
 // ---------- mano ----------
 const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } fish.down(x, y); };
+$('v-end').addEventListener('pointerdown', e => { if (!e.target.closest('button')) fin.skip(); });
 $('c').addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX, e.clientY); }); addEventListener('pointerup', () => fish.release()); addEventListener('pointercancel', () => fish.release()); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute();   // M: silencio total, menos al escribir
   if (e.code === 'Space' && view === 'play' && !e.repeat) { e.preventDefault(); press(innerWidth / 2, innerHeight * .5); } }); addEventListener('keyup', e => { if (e.code === 'Space') fish.release(); });
@@ -101,7 +105,7 @@ function hud() { const e = ev.info, q = ev.reto; const c = ev.chest, open = c &&
 let hintKey = '';
 let last = performance.now(), T = 0;
 function frame(dt) {
-  T += dt; sc.menu += ((view === 'play' ? 0 : 1) - sc.menu) * Math.min(1, dt * 5); const r = S.room;
+  T += dt; fin.frame(dt); sc.menu += ((view === 'play' || fin.lifting ? 0 : 1) - sc.menu) * Math.min(1, dt * 5); const r = S.room;
   if (view === 'play' && r) {
     ev.sync(); if (!ev.duel && !ev.chest) sab.step(dt); if (phase === 'play' && !ev.chest) sab.now === 'hielo' && !ev.duel ? fish.show(dt, T) : fish.step(dt, T); if (ammo && !R.ranking(r).some(p => p.id !== S.id && (p.on || p.bot))) ammo = null; ev.frame(dt, T); drawAmmo(); hud();
     const s = Math.ceil(r.left); if (s !== secs) { secs = s; $('time').textContent = phase === 'count' ? '' : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('hurry', phase === 'play' && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 ? '' : s; if (s <= 3) A.tick(); } else { $('big').textContent = ''; if (s <= 10) A.tick(); if (s === 10) pop('¡10 segundos!', 'date prisa'); } }
@@ -113,7 +117,7 @@ function frame(dt) {
 }
 function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (dt > 0) frame(dt); }
 requestAnimationFrame(loop);
-self.pique = { S, A, sc, fish, sab, ev, frame, press, act: Room.act };   // para pruebas desde la consola
+self.pique = { S, A, sc, fish, sab, ev, fin, frame, press, act: Room.act };   // para pruebas desde la consola
 
 // ---------- arranque: enlace de sala, volver tras recargar y simulador ----------
 try { $('name').value = Q.get('name') || localStorage.getItem('pique.name') || ''; } catch {}

@@ -43,7 +43,7 @@ export function createScene(canvas) {
   const V = new THREE.Vector3(), V2 = new THREE.Vector3(), ray = new THREE.Raycaster(), M = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   let rips = 0, holes = 0, bend = .06, swing = 0, colour = 0xff6b57;
   const api = {
-    THREE, scene, cam, bob, waveH, U, menu: 1, broken: false, storm: 0, cold: 0, shake: 0, push: 0, bare: false, lineTo: null, bend: 0, halfW: 9,
+    THREE, scene, cam, bob, waveH, U, menu: 1, broken: false, storm: 0, cold: 0, shake: 0, lift: 0, push: 0, bare: false, lineTo: null, bend: 0, halfW: 9,
     resize() { const w = innerWidth, h = innerHeight, H = Math.round(Math.min(h, h > w ? 560 : 420)), X = Math.round(H * w / h); gl.setSize(X, H, false); rt.setSize(X, H); post.uniforms.px.value.set(1 / X, 1 / H); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 66 : 54; cam.updateProjectionMatrix(); api.halfW = Math.min(11, Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 13); rod.position.set(Math.min(1.3, cam.aspect * 1.05), -1.25, -2.3); },
     rod(c) { const n = parseInt(c.slice(1), 16); if (n !== colour) paint(colour = n); },
     pick(x, y) { ray.setFromCamera(M.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return ray.ray.intersectPlane(plane, V) ? { x: Math.max(-api.halfW, Math.min(api.halfW, V.x)), z: Math.max(-18, Math.min(-1, V.z)) } : { x: 0, z: -14 }; },
@@ -62,8 +62,8 @@ export function createScene(canvas) {
       W.t += dt * (1 - fz.value); W.amp += (.42 + api.storm * 1.15 - W.amp) * Math.min(1, dt * 1.6); U.uStorm.value += (api.storm - U.uStorm.value) * Math.min(1, dt * 2);
       for (const r of U.uRip.value) { r.z += dt; if (r.z > 2) r.w = 0; }
       const m = api.menu, sw = Math.sin(t * .5) * .12 + Math.sin(t * 1.3) * api.storm * .25; cam.position.set(m * Math.sin(t * .12) * 2, 13 + sw, 3); cam.lookAt(m * Math.sin(t * .12) * 2, 0, -7); cam.rotation.z += Math.sin(t * .9) * api.storm * .06;
-      rod.visible = m < .5 && !api.bare;
-      swing = Math.max(0, swing - dt * 3.2); const b = .05 + api.bend * .3; bend += (b - bend) * Math.min(1, dt * 12); rod.rotation.set(.62 + Math.sin((1 - swing) * Math.PI) * (swing > 0 ? .7 : 0) + api.shake * .05, .16 + api.shake * .05, api.shake * .06);
+      rod.visible = m < .5 && !api.bare && api.lift < 1;
+      swing = Math.max(0, swing - dt * 3.2); const b = .05 + api.bend * .3; bend += (b - bend) * Math.min(1, dt * 12); rod.rotation.set(.62 + api.lift ** 2 * 1.7 + Math.sin((1 - swing) * Math.PI) * (swing > 0 ? .7 : 0) + api.shake * .05, .16 + api.shake * .05, api.shake * .06);
       segs.forEach((g, i) => { if (i) g.rotation.x = -bend * (i / 3); if (i === 3) g.visible = !api.broken; }); if (api.broken) segs[2].rotation.x = -1.1;
       cam.updateMatrixWorld(true);
       if (fz.value > .3) bob.position.y += (waveH(bob.position.x, bob.position.z) * .12 + .45 - bob.position.y) * Math.min(1, dt * 6);

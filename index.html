@@ -47,8 +47,10 @@
 <div id="pop"></div>
 
 <section id="v-end" class="view">
-  <div class="sheet"><div class="card"><h2 id="win"></h2><ol id="table"></ol></div>
-    <button id="again" class="btn gold big">Jugar otra ronda</button><button id="tolobby" class="btn warm block">Volver a la sala</button><p id="endwait">Espera: el anfitrión decide si hay otra ronda</p><button class="link" data-quit>Salir de la sala</button></div>
+  <h2 id="win" aria-live="polite"></h2>
+  <ol id="tally"></ol>
+  <ol id="podium"></ol><ol id="rest"></ol>
+  <div id="after"><p id="endwait">Espera a que siga el anfitrión</p><button id="again" class="btn gold big">¡Otra ronda!</button><div class="acts"><button id="tolobby" class="btn olive">Volver a la sala</button><button class="btn warm" data-quit>Salir</button></div></div>
 </section>
 <div id="settings" class="overlay" hidden><div class="card set" role="dialog" aria-label="Ajustes"><h2>Ajustes</h2>
   <label class="toggle"><span>Sonido</span><input type="checkbox" id="snd"><i></i></label>
