@@ -5,7 +5,7 @@ Party game de pesca para 2 a 10 jugadores, cada uno en su móvil. Gana quien má
 ## Probar
 `npm run dev` y abre `http://localhost:8137`. En `sim.html` hay una mesa con de 2 a 10 móviles en la misma sala, sin internet (`?n=6` para elegir cuántos, `&net=mqtt` para usar los servidores de verdad). El primer móvil es tuyo y los demás los juega un bot tocando la pantalla (`js/pilot.js`); con `&bots` juegan todos solos. `npm test` prueba las reglas.
 
-Con la tecla **M** se silencia todo.
+Con la tecla **M** se silencia todo, música y sonidos.
 
 En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.js`). Lo que era cada una se sabe al sacarla, sabotajes incluidos. `nextArrival` decide cada cuánto vienen y cuántas.
 
@@ -23,7 +23,7 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/mar-temas.js`: los colores del mar de cada ronda (solo aspecto). `js/compartir.js`: la imagen del podio.
 - Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes, solo en la primera ronda de la sala), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
 - `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
-- `js/app.js`: pantallas y mando. En la sala, cada uno cambia su nombre tocando su fila (`edit`). `js/audio.js`: sonido sintetizado.
+- `js/app.js`: pantallas y mando. En la sala, cada uno cambia su nombre tocando su fila (`edit`). `js/audio.js`: todo el sonido, sintetizado: instrumentos, partitura, mar y efectos. Música y sonidos se apagan por separado en Ajustes (`pique.mus` y `pique.snd`).
 
 ## Añadir un sabotaje
 Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto en `FX` (`sabotage.js`) y sus textos en `WHAT` y `NOTE` (`texts.js`). Los que llevan `ev` o `all` no son efectos sino eventos: se abren en `open` y se resuelven en `close` (`rules.js`), y se dibujan en `events.js`.

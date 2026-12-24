@@ -86,7 +86,7 @@ function onPhase(was) {
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); $('mode').textContent = ''; mode = ''; } }
   if (phase === 'end') { const live = was === 'play' && view === 'play', b = sc.bob.position; if (live && sc.lineTo) sc.splash(b.x, .4, b.z, 16, 5);   // fuera cañas: lo que hubiera a medias se pierde
     settings(false); ev.clear(); sab.clear(); fish.clear(); ammo = null; drawAmmo(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.play(S.room, S.id, live); if (live) buzz([120, 60, 260]); }
-  A.play(phase === 'play');
+  A.play(phase); if (phase === 'play' && was === 'count') A.count(0);
 }
 Room.init({
   state: render, note: say, out: m => { phase = ''; goHome(); say(m); }, slow: () => say('El anfitrión no contesta. ¿Está bien el código?'),
@@ -113,7 +113,7 @@ async function update(odd) {
 }
 function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editing)) { sessionStorage.setItem('pique.upd', stale); stale = false; location.reload(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
-function goHome() { editing = false; settings(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(false); }
+function goHome() { editing = false; settings(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
@@ -127,14 +127,15 @@ $('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'
 for (const b of document.querySelectorAll('[data-quit]')) { let t; const txt = b.innerHTML; b.onclick = () => { if (view === 'play' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Salir?'; t = setTimeout(() => { b.classList.remove('sure'); b.innerHTML = txt; }, 2500); return; } clearTimeout(t); b.classList.remove('sure'); b.innerHTML = txt; Room.quit(); phase = ''; goHome(); }; }
 $('foto').onclick = async () => { if (!photo) return; const b = $('foto'); b.disabled = true; try { const st = await shareImage(await photo, '¡Mira cómo ha quedado la pesca en Pique!', location.origin); if (st === 'saved') say('Imagen guardada'); } catch { say('No se ha podido crear la imagen'); } b.disabled = false; };
 $('mesa').onclick = $('share').onclick = async () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); const text = `¡Ven a pescar a Pique! Sala ${S.code}`; try { if (navigator.share) return await navigator.share({ title: 'Pique', text, url: u.href }); await navigator.clipboard.writeText(u.href); say('Enlace copiado'); } catch (e) { if (e?.name !== 'AbortError') say(u.href); } };
-const sndText = () => { $('snd').checked = A.on; }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con sonido' : 'Sin sonido'); }; $('snd').onchange = mute; sndText();
+const sndText = () => { for (const k of ['mus', 'snd']) $(k).checked = A[k]; }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con música y sonidos' : 'Todo en silencio'); }; sndText();
+for (const k of ['mus', 'snd']) $(k).onchange = e => { A.start(); A.set(k, e.target.checked); if (k === 'snd') A.plop(); };   // al activar los sonidos suena uno de muestra
 function settings(on) { $('settings').hidden = !on; $('leave').hidden = view !== 'lobby'; if (on) $('set-x').focus(); }
 $('b-set').onclick = () => settings(true); $('set-x').onclick = () => { settings(false); $('b-set').focus(); }; $('settings').onclick = e => { if (e.target === $('settings')) settings(false); }; addEventListener('keydown', e => { if (e.key === 'Escape') settings(false); });
 const help = createHelp($('info'), HELP, { onOpen: () => A.hook(), onStep: () => A.tick() }); $('b-info').onclick = () => { A.start(); help.open(); };
 { const l = $('sobremesa'), s = l.firstElementChild, t = s.textContent; let q; const off = () => { delete l.dataset.armed; s.textContent = t; };   // sale del juego: pide un segundo toque, como en Cubilete y El Caballero
   l.onclick = e => { clearTimeout(q); if (l.dataset.armed) { q = setTimeout(off, 300); return; } e.preventDefault(); l.dataset.armed = 1; s.textContent = '¿Salir? Toca otra vez'; q = setTimeout(off, 3500); }; }
-addEventListener('storage', e => { if (e.key === 'pique.snd' && A.on !== (e.newValue !== '0')) { A.toggle(); sndText(); } });   // el silencio vale para todas las ventanas abiertas
-addEventListener('pointerdown', () => A.start(), { once: true }); document.addEventListener('visibilitychange', () => A.hold(document.hidden));
+addEventListener('storage', e => { if (e.key === 'pique.snd' || e.key === 'pique.mus') { A.sync(); sndText(); } });   // el silencio vale para todas las ventanas abiertas
+addEventListener('pointerdown', () => A.start()); document.addEventListener('visibilitychange', () => A.hold(document.hidden));
 
 // ---------- mano ----------
 const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } if (!sab.tap(x, y)) fish.down(x, y); };
@@ -152,7 +153,7 @@ function frame(dt) {
   T += dt; fin.frame(dt); sc.menu += ((view === 'play' || fin.lifting ? 0 : 1) - sc.menu) * Math.min(1, dt * 5); const r = S.room;
   if (view === 'play' && r) {
     ev.sync(); if (!ev.duel && !ev.chest) sab.step(dt); if (phase === 'play' && !ev.chest) sab.now === 'hielo' && !ev.duel ? fish.show(dt, T) : fish.step(dt, T); if (ammo && !R.ranking(r).some(p => p.id !== S.id && (p.on || p.bot))) ammo = null; ev.frame(dt, T); drawAmmo(); hud();
-    const s = Math.ceil(r.left); if (s !== secs) { secs = s; $('time').textContent = phase === 'count' ? '' : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('hurry', phase === 'play' && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 ? '' : s; if (s <= 3) A.tick(); } else { $('big').textContent = ''; if (s <= 10) A.tick(); } }
+    const s = Math.ceil(r.left); if (s !== secs) { secs = s; $('time').textContent = phase === 'count' ? '' : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('hurry', phase === 'play' && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 ? '' : s; if (s <= 3) A.count(s); } else { $('big').textContent = ''; if (s <= 10 && phase === 'play') A.hurry(s); } }
     const md = R.stage(r); if (md !== mode) { const was = mode; mode = md; $('mode').textContent = STAGE[md] || ''; body.dataset.mode = md; if (md === 'fiebre') { A.fever(); buzz([60, 40, 60, 40, 120]); pop('¡Fiebre!', 'más peces y puntos dobles'); } else if (was === 'calma' && phase === 'play') pop('¡Ojo!', 'ya hay sabotajes en el agua'); }
     const st = fish.st, now = ev.duel || ev.chest ? null : sab.now, [t, sub, cls = ''] = guide({ phase, sea: R.MARES[r.sea], chest: ev.chest, sab: now, cut: sab.broke, duel: ev.duel, held: !!ammo, globo: !!ev.globo, st, pull: fish.pull, hold: fish.hold, coming: fish.coming, fish: fish.F.length, shown: fish.shown });
     if (t + sub + cls !== hintKey) { hintKey = t + sub + cls; $('hint').textContent = t; $('hint').className = cls; $('sub').textContent = sub; }
@@ -160,7 +161,7 @@ function frame(dt) {
     const rn = phase === 'play' && !ev.chest ? streak(Room.mine()?.run || 0) : ''; if ($('racha').textContent !== rn) { $('racha').textContent = rn; $('racha').hidden = !rn; }
     reply -= dt; $('caras').hidden = !(reply > 0) || phase !== 'play' || ev.duel || !!ev.chest; $('fx').firstElementChild.style.transform = `scaleX(${sab.k})`; $('fight').hidden = st !== 'fight' || sab.stop || !!ev.chest; if (st === 'fight') { $('prog').style.transform = `scaleX(${fish.prog})`; $('ten').style.transform = `scaleX(${fish.ten})`; }
   }
-  sc.frame(dt, T); A.frame(fish.st === 'fight' ? .35 + fish.ten * .65 : 0, sc.storm);
+  sc.frame(dt, T); A.frame(fish.st === 'fight' ? .35 + fish.ten * .65 : 0, sc.storm, sc.cold);
 }
 function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (dt > 0) frame(dt); }
 requestAnimationFrame(loop);
