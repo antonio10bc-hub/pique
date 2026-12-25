@@ -35,6 +35,7 @@ export function quit() { net.disconnect(); store(KEY + '.ses', null); Object.ass
 export const act = {
   land: k => send({ type: 'CATCH', k }), attack: to => send({ type: 'ATTACK', to }), pass: to => send({ type: 'PASS', to }), snap: () => send({ type: 'SNAP' }), miss: () => send({ type: 'MISS' }), gull: (n, ok) => send({ type: 'GULL', n, ok }), react: e => send({ type: 'REACT', e }), taps: (ev, n) => send({ type: 'TAPS', ev, n }),
   start: () => { if (S.host && R.start(S.room)) { bots.clear(); push(); } }, lobby: () => { if (S.host) { S.room.phase = 'lobby'; push(); } },
+  finish: () => { if (S.host && R.finish(S.room)) push(); },
   name: n => { S.name = R.cleanName(n); const p = mine(); if (!p) return; p.name = S.name; if (S.host) return push(); ask(); save(); cb.state?.(S.room); },   // otro JOIN: el anfitrión cambia el nombre a quien ya está dentro
   bot: () => { if (S.host && R.addBot(S.room)) push(); }, kick: id => { if (S.host && id !== S.id) { R.leave(S.room, id); push(); } },
   set: (k, v) => { if (S.host) { S.room[k] = v; push(); } },

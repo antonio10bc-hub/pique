@@ -23,7 +23,7 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/mar-temas.js`: los colores del mar de cada ronda (solo aspecto). `js/compartir.js`: la imagen del podio.
 - Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes, solo en la primera ronda de la sala), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
 - `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
-- `js/app.js`: pantallas y mando. En la sala, cada uno cambia su nombre tocando su fila (`edit`). `js/audio.js`: todo el sonido, sintetizado: instrumentos, partitura, mar y efectos. Música y sonidos se apagan por separado en Ajustes (`pique.mus` y `pique.snd`).
+- `js/app.js`: pantallas y mando. En plena partida, el engranaje abre la misma hoja que en Maleza (`game`): sonido, jugadores, QR, terminar y salir. En la sala, cada uno cambia su nombre tocando su fila (`edit`). `js/audio.js`: todo el sonido, sintetizado: instrumentos, partitura, mar y efectos. Música y sonidos se apagan por separado en Ajustes (`pique.mus` y `pique.snd`).
 
 ## Añadir un sabotaje
 Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto en `FX` (`sabotage.js`) y sus textos en `WHAT` y `NOTE` (`texts.js`). Los que llevan `ev` o `all` no son efectos sino eventos: se abren en `open` y se resuelven en `close` (`rules.js`), y se dibujan en `events.js`.

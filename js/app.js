@@ -77,10 +77,11 @@ function render(r) {
   }
   if (me) sc.rod(me.color); sc.sea(r.sea);
   $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
+  drawGame();
   if (r.phase === 'end') { const few = seated.length < R.MIN; $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; $('again').disabled = few; $('again').textContent = few ? 'Falta otro jugador' : '¡Otra ronda!'; }
 }
 function onPhase(was) {
-  if (phase !== 'play') body.dataset.mode = ''; reply = 0; if (phase !== 'lobby') setTimeout(endEdit);
+  if (phase !== 'play') body.dataset.mode = ''; reply = 0; game(false); if (phase !== 'lobby') setTimeout(endEdit);
   if (phase !== 'end') fin.stop();
   if (phase === 'lobby') { show('lobby'); fish.clear(); sab.clear(); ev.clear(); ammo = null; drawAmmo(); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); $('mode').textContent = ''; mode = ''; } }
@@ -113,7 +114,7 @@ async function update(odd) {
 }
 function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editing)) { sessionStorage.setItem('pique.upd', stale); stale = false; location.reload(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
-function goHome() { editing = false; settings(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
+function goHome() { editing = false; settings(false); game(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
@@ -124,13 +125,31 @@ $('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = $('again').onclick = () => { A.hook(); Room.act.start(); }; $('tolobby').onclick = () => Room.act.lobby(); $('bot').onclick = () => { A.plop(); Room.act.bot(); };
 $('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(yo); });
-for (const b of document.querySelectorAll('[data-quit]')) { let t; const txt = b.innerHTML; b.onclick = () => { if (view === 'play' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Salir?'; t = setTimeout(() => { b.classList.remove('sure'); b.innerHTML = txt; }, 2500); return; } clearTimeout(t); b.classList.remove('sure'); b.innerHTML = txt; Room.quit(); phase = ''; goHome(); }; }
+const quit = () => { Room.quit(); phase = ''; goHome(); };
+for (const b of document.querySelectorAll('[data-quit]')) b.onclick = quit;
 $('foto').onclick = async () => { if (!photo) return; const b = $('foto'); b.disabled = true; try { const st = await shareImage(await photo, '¡Mira cómo ha quedado la pesca en Pique!', location.origin); if (st === 'saved') say('Imagen guardada'); } catch { say('No se ha podido crear la imagen'); } b.disabled = false; };
-$('mesa').onclick = $('share').onclick = async () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); const text = `¡Ven a pescar a Pique! Sala ${S.code}`; try { if (navigator.share) return await navigator.share({ title: 'Pique', text, url: u.href }); await navigator.clipboard.writeText(u.href); say('Enlace copiado'); } catch (e) { if (e?.name !== 'AbortError') say(u.href); } };
-const sndText = () => { for (const k of ['mus', 'snd']) $(k).checked = A[k]; }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con música y sonidos' : 'Todo en silencio'); }; sndText();
-for (const k of ['mus', 'snd']) $(k).onchange = e => { A.start(); A.set(k, e.target.checked); if (k === 'snd') A.plop(); };   // al activar los sonidos suena uno de muestra
+const link = () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); return u.href; };
+$('mesa').onclick = $('share').onclick = async () => { const text = `¡Ven a pescar a Pique! Sala ${S.code}`; try { if (navigator.share) return await navigator.share({ title: 'Pique', text, url: link() }); await navigator.clipboard.writeText(link()); say('Enlace copiado'); } catch (e) { if (e?.name !== 'AbortError') say(link()); } };
+const sndText = () => { for (const k of ['mus', 'snd']) { $(k).checked = A[k]; $('game').querySelector(`[data-snd=${k}]`).checked = A[k]; } }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con música y sonidos' : 'Todo en silencio'); }; sndText();
+for (const k of ['mus', 'snd']) for (const c of [$(k), $('game').querySelector(`[data-snd=${k}]`)]) c.onchange = e => { A.start(); A.set(k, e.target.checked); sndText(); if (k === 'snd') A.plop(); };   // al activar los sonidos suena uno de muestra
 function settings(on) { $('settings').hidden = !on; $('leave').hidden = view !== 'lobby'; if (on) $('set-x').focus(); }
 $('b-set').onclick = () => settings(true); $('set-x').onclick = () => { settings(false); $('b-set').focus(); }; $('settings').onclick = e => { if (e.target === $('settings')) settings(false); }; addEventListener('keydown', e => { if (e.key === 'Escape') settings(false); });
+// ajustes en plena partida, como en Maleza: sonido, jugadores, invitar y salir. La partida sigue detrás
+let gKey = '', qrOf = ''; const sure = (b, f) => { const t = b.textContent; let q; b.onclick = () => { clearTimeout(q); const off = () => { b.classList.remove('sure'); b.textContent = t; }; if (b.classList.contains('sure')) { off(); return f(); } b.classList.add('sure'); b.textContent = '¿Seguro? Toca otra vez'; q = setTimeout(off, 3500); }; };
+function game(on) { if (on === !$('game').hidden) return; $('game').hidden = !on; gKey = ''; if (!on) return; fish.release(); $('game').querySelector('.game-in').scrollTop = 0; $('g-end').hidden = !S.host; $('g-code').textContent = S.code; $('g-copy').textContent = 'Copiar enlace'; drawGame(); drawQr(); $('g-x').focus({ preventScroll: true }); }
+function drawGame() {
+  if ($('game').hidden || !S.room) return; $('g-end').hidden = !S.host;
+  const h = S.room.players.map(p => `<li class="${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span><b>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</b><small>${p.id === S.hostId ? 'Anfitrión' : p.bot ? 'Bot' : p.on ? 'Jugando' : 'Sin red'}</small></span>${S.host && p.id !== S.id ? `<button class="btn warm" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`).join('');
+  if (h !== gKey) $('g-list').innerHTML = gKey = h;
+}
+function drawQr() {
+  if (qrOf === S.code) return; if (!window.qrcode) { if (drawQr.asked) return; drawQr.asked = true; const s = document.createElement('script'); s.src = 'vendor/qrcode-2.0.4.js'; s.onload = drawQr; s.onerror = () => { drawQr.asked = false; s.remove(); }; document.head.append(s); return; }
+  if (!S.code) return; const q = window.qrcode(0, 'M'); q.addData(link()); q.make(); $('g-qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); qrOf = S.code;
+}
+$('b-game').onclick = () => { A.tick(); game(true); }; $('g-x').onclick = () => game(false); $('game').onclick = e => { if (e.target === $('game')) game(false); }; addEventListener('keydown', e => { if (e.key === 'Escape') game(false); });
+$('g-list').onclick = e => { const b = e.target.closest('[data-out]'); if (!b) return; if (b.classList.contains('sure')) return Room.act.kick(b.dataset.out); b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Sacar'; }, 3000); };
+$('g-copy').onclick = async () => { try { await navigator.clipboard.writeText(link()); $('g-copy').textContent = 'Enlace copiado'; } catch { say(link()); } };
+sure($('g-end'), () => Room.act.finish()); sure($('g-quit'), quit);
 const help = createHelp($('info'), HELP, { onOpen: () => A.hook(), onStep: () => A.tick() }); $('b-info').onclick = () => { A.start(); help.open(); };
 { const l = $('sobremesa'), s = l.firstElementChild, t = s.textContent; let q; const off = () => { delete l.dataset.armed; s.textContent = t; };   // sale del juego: pide un segundo toque, como en Cubilete y El Caballero
   l.onclick = e => { clearTimeout(q); if (l.dataset.armed) { q = setTimeout(off, 300); return; } e.preventDefault(); l.dataset.armed = 1; s.textContent = '¿Salir? Toca otra vez'; q = setTimeout(off, 3500); }; }
@@ -142,7 +161,7 @@ const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sa
 $('v-end').addEventListener('pointerdown', e => { if (!e.target.closest('button')) fin.skip(); });
 $('c').addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX, e.clientY); }); addEventListener('pointerup', () => fish.release()); addEventListener('pointercancel', () => fish.release()); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute();   // M: silencio total, menos al escribir
-  if (e.code === 'Space' && view === 'play' && !e.repeat) { e.preventDefault(); press(innerWidth / 2, innerHeight * .5); } }); addEventListener('keyup', e => { if (e.code === 'Space') fish.release(); });
+  if (e.code === 'Space' && view === 'play' && !e.repeat && $('game').hidden) { e.preventDefault(); press(innerWidth / 2, innerHeight * .5); } }); addEventListener('keyup', e => { if (e.code === 'Space') fish.release(); });
 
 let hudKey = ''; const bar = (el, k) => { el.style.transform = `scaleX(${k})`; };
 function hud() { const e = ev.info, q = ev.reto; const c = ev.chest, open = c && c !== 'end'; $('chest').hidden = !open; if (open) { if ($('ch-n').textContent !== '' + c.left) $('ch-n').textContent = c.left; $('ch-l').textContent = c.left === 1 ? 'toque para abrirlo' : 'toques para abrirlo'; $('ch-s').textContent = `Se hunde en ${c.time} s`; bar($('ch-b'), c.k); $('chest').classList.toggle('last', c.left <= 10); }
@@ -169,8 +188,8 @@ self.pique = { S, A, sc, fish, sab, ev, fin, frame, press, act: Room.act };   //
 
 // ---------- arranque: enlace de sala, volver tras recargar y simulador ----------
 try { $('name').value = Q.get('name') || localStorage.getItem('pique.name') || ''; } catch {}
-const link = R.cleanCode(Q.get('sala')); if (link) { $('incode').value = link; if (link.length === 5) invited(link); }
+const came = R.cleanCode(Q.get('sala')); if (came) { $('incode').value = came; if (came.length === 5) invited(came); }
 sc.sea('dia'); show('home');
 if (Q.get('crear')) Room.create(Q.get('name') || 'Ana', R.cleanCode(Q.get('crear')));
-else if (Q.get('auto') && link) $('join').requestSubmit();
+else if (Q.get('auto') && came) $('join').requestSubmit();
 else { const s = Room.resume(); if (s) { $('code').textContent = s.code; waiting('Volviendo a la sala…'); show('lobby'); } }

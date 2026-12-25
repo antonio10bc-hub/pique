@@ -116,6 +116,7 @@ export function awards(room) {
   add('kg', 'El pez más grande', s => `${CATCH[s.k]?.name || 'Pez'} de ${s.kg < 1 ? Math.round(s.kg * 1000) + ' g' : String(s.kg >= 10 ? Math.round(s.kg) : s.kg).replace('.', ',') + ' kg'}`);
   add('hit', 'El más saboteador', s => num(s.hit, 'sabotaje', 'sabotajes')); add('got', 'El más saboteado', s => 'Le cayeron ' + s.got); add('snap', 'Rey del sedal roto', s => num(s.snap, 'sedal', 'sedales')); return out;
 }
+export function finish(room) { if (room.phase !== 'count' && room.phase !== 'play') return false; Object.assign(room, { phase: 'play', left: 0, evs: [] }); return tick(room, 0); }   // el anfitrión la da por terminada
 export function tick(room, dt) {   // true cuando cambia de fase
   if (room.phase !== 'count' && room.phase !== 'play') return false;
   if (room.phase === 'play' && worldOf(room)) return false; for (const p of room.players) if (p.safe > 0) p.safe -= dt; room.left -= dt; if (room.left > 0) return false;

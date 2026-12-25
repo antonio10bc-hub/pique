@@ -43,7 +43,7 @@
 </section>
 
 <section id="v-play">
-  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div><b id="racha" hidden></b></div><div id="time"></div><div id="mode"></div><button class="gear" id="out" data-quit aria-label="Salir de la partida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M10 12h10M16 7.5l4.5 4.5-4.5 4.5"/></svg></button><ul id="feed"></ul><div id="caras" hidden><b id="caras-t"></b><div id="caras-l"></div></div><div id="big"></div>
+  <div id="left"><ul id="board"></ul><div id="reto" hidden><b>Reto: +5 al primero</b><span id="reto-t"></span><div class="bar"><i id="reto-b"></i></div></div><b id="racha" hidden></b></div><div id="time"></div><div id="mode"></div><button class="gear" id="b-game" aria-label="Ajustes y jugadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><ul id="feed"></ul><div id="caras" hidden><b id="caras-t"></b><div id="caras-l"></div></div><div id="big"></div>
   <div id="chest" hidden><span>Quedan</span><b id="ch-n"></b><span id="ch-l"></span><div class="bar"><i id="ch-b"></i></div><small id="ch-s"></small></div>
   <div id="foot">
   <div id="ammo" class="card" hidden><b id="ammo-t"></b><p id="ammo-s"></p><div id="ammo-l"></div></div>
@@ -66,6 +66,15 @@
   <button class="toggle" id="leave" data-quit>Salir de la sala</button>
   <a id="sobremesa" class="toggle" href="https://sobremesa10bc.vercel.app/"><span>Volver a Sobremesa</span><img src="icons/sobremesa.png" alt="" width="34" height="34"></a>
   <button class="btn warm" id="set-x">Cerrar</button></div></div>
+<!-- Ajustes en plena partida: la misma hoja que en Maleza -->
+<div id="game" class="overlay" hidden><div class="card game" role="dialog" aria-label="Ajustes de la partida"><div class="game-in">
+  <h2>Ajustes</h2>
+  <label class="toggle"><span>Música</span><input type="checkbox" data-snd="mus"><i></i></label>
+  <label class="toggle"><span>Sonidos</span><input type="checkbox" data-snd="snd"><i></i></label>
+  <h2>Jugadores</h2><ul id="g-list"></ul>
+  <h2>Invitar</h2><div class="qr"><div id="g-qr"></div><small>Que lo escaneen con la cámara, o que escriban el código <b id="g-code"></b></small><button id="g-copy" class="btn olive">Copiar enlace</button></div>
+  <div class="game-out"><button id="g-end" class="btn warm">Terminar la partida</button><button id="g-quit" class="btn warm">Salir de la sala</button></div>
+</div><div class="game-foot"><button id="g-x" class="btn gold big">Volver a pescar</button></div></div></div>
 <div id="info" class="overlay" hidden><div class="card help" role="dialog" aria-label="Cómo se juega"><button class="help-close" aria-label="Cerrar">✕</button><div class="help-track"></div><div class="help-dots" aria-hidden="true"></div><button class="btn gold big help-next">Siguiente</button></div></div>
 <div id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>
