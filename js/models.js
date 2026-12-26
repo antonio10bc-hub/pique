@@ -2,14 +2,24 @@
 import * as THREE from 'three';
 const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array;
 export function boxGeo(L) {
-  const p = [], n = [], c = [], ix = [];
+  const p = [], n = [], c = [], ix = [], LA = [], SA = [], NA = [];
   L.forEach(([w, h, d, col, x, y, z, ry = 0], k) => { const cs = Math.cos(ry), sn = Math.sin(ry);
     for (let v = 0; v < 24; v++) { const a = BP.getX(v) * w, b = BP.getZ(v) * d, nx = BN.getX(v), nz = BN.getZ(v);
-      p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); }
+      p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); LA.push((BP.getX(v) + .5) * w, (BP.getY(v) + .5) * h, (BP.getZ(v) + .5) * d); SA.push(w, h, d); NA.push(nx, BN.getY(v), nz); }
     for (const i of BI) ix.push(k * 24 + i); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(LA, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(SA, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(NA, 3)); g.setIndex(ix); return g;
 }
+// cartón: cada cubo sale como cartulina (grano de papel y canto oscuro en el borde de cada cara), sin cambiar el color de cada pieza
 export const toon = new THREE.MeshLambertMaterial({ vertexColors: true });
+toon.onBeforeCompile = sh => {
+  sh.vertexShader = 'attribute vec3 aL, aS, aN; varying vec3 vL, vS, vN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vL = aL; vS = aS; vN = aN;');
+  sh.fragmentShader = 'varying vec3 vL, vS, vN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    { vec3 q = vL, S = vS, m = min(q, S - q); float e = min(m.x + 99. * abs(vN.x), min(m.y + 99. * abs(vN.y), m.z + 99. * abs(vN.z)));
+      float g = fract(sin(dot(floor(q * 6.), vec3(12.9, 78.2, 37.7))) * 43758.5);
+      vec3 c = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, 1.1) * vec3(1., .94, .82) * (.95 + .06 * g);
+      c = mix(c * .72, c, smoothstep(.02, .045, e)); diffuseColor.rgb = c; }`);
+};
+toon.customProgramCacheKey = () => 'carton-canto';
 export const solid = (geo, mat = toon) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; return m; };
 
 // SILUETA: la misma para todo, solo cambia el largo. Una sola capa de cuadros, para que la sombra salga lisa; se dibuja sobre el agua y bajo la caña

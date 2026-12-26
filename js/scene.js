@@ -38,7 +38,7 @@ export function createScene(canvas) {
       float iz(vec2 o){ float z = texture2D(d, u + o * px).r * 2. - 1.; return (400.3 - z * 399.7) / 240.; } float H(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
       void main(){ vec4 c = texture2D(t, u); float w = iz(vec2(0.)), l = iz(vec2(1., 0.)) + iz(vec2(-1., 0.)) + iz(vec2(0., 1.)) + iz(vec2(0., -1.)) - 4. * w;
         c.rgb = mix(c.rgb, vec3(.06, .06, .11), smoothstep(.08, .18, -l / w) * step(.5, c.a) * (1. - smoothstep(60., 150., 1. / w)) * .9);
-        float g = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(vec3(g), c.rgb, 1.1 - uStorm * .4); c.rgb *= 1. - uStorm * .22;
+        float g = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(vec3(g), c.rgb, 1.1 - uStorm * .4); c.rgb *= 1. - uStorm * .22; c.rgb = mix(c.rgb, c.rgb * vec3(1., .9, .72) + vec3(.03, .02, 0.), .45); float fib = H(vec2(floor(gl_FragCoord.x / 3.), floor(gl_FragCoord.y / 2.))); c.rgb *= .97 + .05 * fib;
         vec2 r = floor(gl_FragCoord.xy / vec2(1., 9.)); float x = gl_FragCoord.x + gl_FragCoord.y * .25; c.rgb += step(.985, H(vec2(floor(x), floor(gl_FragCoord.y / 14. + uTime * 26. + H(vec2(floor(x), 1.)) * 40.)))) * uStorm * .3;
         gl_FragColor = vec4(c.rgb, 1.); }` });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post), ps = new THREE.Scene(), pc = new THREE.Camera(); quad.frustumCulled = false; ps.add(quad);
