@@ -9,17 +9,16 @@ export function boxGeo(L) {
     for (const i of BI) ix.push(k * 24 + i); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(LA, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(SA, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(NA, 3)); g.setIndex(ix); return g;
 }
-// cartón: cada cubo sale como cartulina (grano de papel y canto oscuro en el borde de cada cara), sin cambiar el color de cada pieza
+// cartón: cada caja es cartulina, con fibra de papel y el canto claro donde se dobla. En los cubos pequeños el canto casi no se marca, para que no parezca una rejilla
 export const toon = new THREE.MeshLambertMaterial({ vertexColors: true });
 toon.onBeforeCompile = sh => {
   sh.vertexShader = 'attribute vec3 aL, aS, aN; varying vec3 vL, vS, vN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vL = aL; vS = aS; vN = aN;');
   sh.fragmentShader = 'varying vec3 vL, vS, vN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-    { vec3 q = vL, S = vS, m = min(q, S - q); float e = min(m.x + 99. * abs(vN.x), min(m.y + 99. * abs(vN.y), m.z + 99. * abs(vN.z)));
-      float g = fract(sin(dot(floor(q * 6.), vec3(12.9, 78.2, 37.7))) * 43758.5);
-      vec3 c = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, 1.1) * vec3(1., .94, .82) * (.95 + .06 * g);
-      c = mix(c * .72, c, smoothstep(.02, .045, e)); diffuseColor.rgb = c; }`);
+    { vec3 q = vL, S = vS, n = abs(vN), m = min(q, S - q) + 99. * n, R = S + 99. * n; float e = min(m.x, min(m.y, m.z)), lado = min(R.x, min(R.y, R.z)), an = min(.035, lado * .2);
+      float g = fract(sin(dot(floor(q * vec3(40., 14., 40.)), vec3(12.9, 78.2, 37.7))) * 437.5); vec3 c = diffuseColor.rgb * (.95 + .07 * g);
+      c = mix(c, vec3(1., .95, .82), (1. - smoothstep(an * .6, an, e)) * mix(.1, .55, smoothstep(.1, .3, lado))); diffuseColor.rgb = c; }`);
 };
-toon.customProgramCacheKey = () => 'carton-canto';
+toon.customProgramCacheKey = () => 'carton-papel';
 export const solid = (geo, mat = toon) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; return m; };
 
 // SILUETA: la misma para todo, solo cambia el largo. Una sola capa de cuadros, para que la sombra salga lisa; se dibuja sobre el agua y bajo la caña
@@ -54,7 +53,7 @@ function fishy({ len, r, s, col, fin, tail = fin, fork = 1, back = 1, eye = 1, p
 }
 // junta geometrías ya hechas, cada una en su sitio
 function merge(...L) { const P = [], N = [], C = [], I = []; for (const [g, x, y, z] of L) { const b = P.length / 3, p = g.attributes.position; for (let i = 0; i < p.count; i++) P.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); N.push(...g.attributes.normal.array); C.push(...g.attributes.color.array); for (const i of g.index.array) I.push(b + i); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); for (const k of ['aL', 'aS', 'aN']) g.setAttribute(k, new THREE.Float32BufferAttribute(L.flatMap(([q]) => [...q.attributes[k].array]), 3)); g.setIndex(I); return g; }
 const spots = (z, a, b, n) => z > a && z < b && Math.floor(z * n) % 2 === 0;
 const claw = [[.3, .26, .5, 0xe8432f, .12, 0, .2], [.46, .34, .46, 0xff5a42, .18, 0, .6], [.4, .1, .4, 0xff8f73, .18, .19, .6], [.18, .26, .5, 0xff5a42, .34, 0, 1], [.14, .2, .2, 0xffe3d4, .3, 0, 1.28]], finger = [[.16, .24, .46, 0xe8432f, .02, 0, 1], [.13, .2, .18, 0xffe3d4, .06, 0, 1.26]];
 const shell = () => { const L = hull([[-.55, .3, 0], [-.35, .62, 0], [0, .8, 0], [.35, .68, 0], [.55, .4, 0]], .13, (f, z, p) => f < -.15 ? 0xffc9b0 : f > .55 && p % 5 === 0 ? 0xffb199 : f > .3 ? 0xff6a50 : 0xf04a36, 1.22).map(b => { b[1] *= .72; b[5] *= .7; return b; });
@@ -62,10 +61,23 @@ const shell = () => { const L = hull([[-.55, .3, 0], [-.35, .62, 0], [0, .8, 0],
     for (let i = 0; i < 3; i++) L.push([.42, .15, .15, 0xe8432f, s * 1.02, -.08, .12 - i * .3, -s * i * .22], [.14, .42, .14, 0xc93424, s * 1.24, -.28, .1 - i * .36], [.1, .16, .1, 0x8f2218, s * 1.26, -.53, .1 - i * .36]); }
   L.push([.26, .06, .05, 0x7a1f18, 0, .02, .66]); return L; };
 export const BOATS = [[0xff5f4d, 0xffd45e], [0x3f8fe0, 0xff6b57], [0xffc53d, 0x3f8fe0], [0x45bd8d, 0xffffff]];
+const mezcla = (c, k) => [16, 8, 0].reduce((s, v) => s | Math.min(255, (c >> v & 255) * k) << v, 0);
 const boat = ([a, b]) => { const L = [];   // casco en tres alturas que se afila hacia proa
   for (let i = 0; i < 9; i++) { const z = -1.05 + i * .26, w = i < 5 ? 1.05 : [.95, .74, .46, .18][i - 5]; L.push([w * .72, .2, .26, 0x7c3b2c, 0, -.28, z], [w * .9, .22, .26, a, 0, -.08, z], [w, .16, .26, 0xffffff, 0, .1, z]); if (i < 8) L.push([Math.max(.1, w - .22), .04, .26, 0xd9a066, 0, .19, z]); }
-  L.push([.7, .5, .72, 0xfff6e4, 0, .44, -.42], [.84, .12, .9, b, 0, .74, -.42], [.72, .2, .16, 0x5fc4e8, 0, .5, -.12], [.74, .2, .2, 0x5fc4e8, 0, .5, -.45], [.24, .4, .24, a, 0, .96, -.55], [.28, .1, .28, 0x2c3350, 0, 1.18, -.55], [.07, .9, .07, 0x8a5a3a, 0, .62, .42], [.05, .28, .4, b, 0, .92, .2]);
-  for (const s of [-1, 1]) L.push([.08, .28, .28, 0xffffff, s * .55, .02, .1], [.1, .12, .12, a, s * .55, .02, .1]); return L; };
+  L.push([.7, .5, .5, 0xfff6e4, 0, .44, -.68], [.84, .1, .64, b, 0, .73, -.68], [.6, .06, .46, mezcla(b, .84), 0, .8, -.68], [.46, .2, .03, 0x5fc4e8, 0, .52, -.42], [.03, .2, .05, 0xfff6e4, 0, .52, -.41], [.72, .2, .28, 0x5fc4e8, 0, .52, -.68], [.22, .3, .22, a, 0, .96, -.78], [.24, .08, .24, 0xfff6e4, 0, 1.03, -.78], [.26, .08, .26, 0x2c3350, 0, 1.15, -.78]);
+  for (const k of [-1, 1]) { L.push([.06, .06, 1.2, b, k * .5, .24, .02], [.07, .24, .24, 0xffffff, k * .54, .02, -.1], [.09, .1, .1, a, k * .54, .02, -.1]); for (let i = 0; i < 4; i++) L.push([.05, .1, .1, 0x8a5a36, k * .52, -.06, -.8 + i * .42]); }
+  L.push([.26, .16, .2, 0x8a5a36, -.26, .28, .52], [.22, .06, .16, 0x9fdcf0, -.26, .38, .52], [.06, .1, .06, a, 0, .24, .98]); return L; };
+// PESCADOR del barco: cabezón, con cara, gorro del color del barco, chubasquero y su caña. Mira a +z
+const PIELES = [0xffd9b8, 0xc98a5a, 0xf0b98d, 0x8a5a3c], PELOS = [0x7a4526, 0x3a2418, 0xe8b84a, 0x3d3552];
+const marinero = (i, a, b, y, z) => { const p = PIELES[i % 4], h = PELOS[i % 4], o = 0x2a1c12, L = [
+  [.36, .26, .24, 0xffd23f, 0, .13, 0], [.37, .05, .25, 0xfff6e0, 0, .2, 0], [.05, .2, .02, 0xe0a92c, 0, .13, .125], [.2, .06, .22, a, 0, .28, .01],   // chubasquero, franja, cierre y pañuelo
+  [.44, .38, .38, p, 0, .49, 0], [.47, .2, .3, h, 0, .53, -.06], [.44, .3, .06, h, 0, .48, -.2],
+  [.5, .08, .46, b, 0, .69, .01], [.4, .12, .36, b, 0, .78, 0], [.42, .05, .38, 0xfff6e0, 0, .74, 0], [.1, .08, .1, a, 0, .87, 0], [.3, .04, .12, a, 0, .67, .26],   // gorro con vuelta, borla y visera
+  [.07, .11, .03, o, -.1, .5, .195], [.07, .11, .03, o, .1, .5, .195], [.03, .04, .02, 0xffffff, -.088, .53, .215], [.03, .04, .02, 0xffffff, .112, .53, .215], [.06, .05, .05, p, 0, .44, .21], [.12, .03, .03, 0xa8452f, 0, .37, .195], [.07, .04, .02, 0xff9c86, -.16, .42, .193], [.07, .04, .02, 0xff9c86, .16, .42, .193]];
+  if (i % 2) L.push([.26, .1, .06, h, 0, .34, .185], [.1, .03, .03, 0xa8452f, 0, .37, .21]);   // barba
+  for (const k of [-1, 1]) L.push([.05, .09, .08, p, k * .24, .47, .02], [.1, .1, .22, 0xffd23f, k * .22, .2, .1], [.09, .09, .08, p, k * .2, .2, .24]);
+  for (let j = 0; j < 6; j++) L.push([.035, .1, .13, j % 2 ? 0xfff6e0 : 0xe8503f, .24 + j * .035, .2 + j * .06, .3 + j * .1]);
+  const k = 1.22; return L.map(([w, H, d, c, x, yy, zz]) => [w * k, H * k, d * k, c, x * k, y + yy * k, z + zz * k]); };
 const cloud = () => { const L = [], P = [[-.7, .1, .42], [-.2, .35, .58], [.38, .28, .5], [.82, .02, .36], [.1, 0, .5]], s = .16;
   for (let x = -1.2; x <= 1.3; x += s) for (let y = -.4; y <= 1; y += s) for (let z = -.5; z <= .5; z += s) { const f = q => P.some(([a, b, r]) => (q[0] - a) ** 2 + (q[1] - b) ** 2 + (q[2] * 1.15) ** 2 < r * r && q[1] > -.26); if (!f([x, y, z]) || [[s, 0, 0], [-s, 0, 0], [0, s, 0], [0, -s, 0], [0, 0, s], [0, 0, -s]].every(o => f([x + o[0], y + o[1], z + o[2]]))) continue; L.push([s, s, s, y > .5 ? 0xb9b4ee : y > .18 ? 0x8f86d8 : y > -.08 ? 0x6c62bd : 0x4d4593, x, y, z]); }
   for (const [x, y, w] of [[.12, -.38, .3], [.02, -.54, .3], [-.08, -.7, .42], [.1, -.7, .3], [.04, -.86, .24], [-.04, -1.02, .2], [-.1, -1.16, .12]]) L.push([w, .17, .2, 0xffdf4a, x, y, .1]);
@@ -107,7 +119,7 @@ const GEO = {
   hielo: () => boxGeo([[1.3, .3, 1.1, 0x5cb6de, 0, -.52, 0], [1.16, .34, .98, 0x7fd0ee, 0, -.22, 0], [.52, .9, .5, 0x9fe2f7, -.24, .3, .06], [.42, .6, .42, 0xc2f0fc, -.24, 1, .06], [.24, .3, .24, 0xffffff, -.24, 1.4, .06], [.42, .62, .44, 0x86d5f1, .3, .2, -.12, .4], [.3, .4, .3, 0xb4eafa, .3, .66, -.12, .4], [.16, .2, .16, 0xffffff, .3, .94, -.12, .4], [.34, .4, .34, 0xa9e6f9, .22, .12, .36, .7], [.2, .22, .2, 0xeefcff, .22, .42, .36, .7], [.3, .34, .3, 0x90daf3, -.52, .06, -.24, .3], [.14, .5, .03, 0xe9fbff, -.36, .34, .32], [.06, .24, .03, 0xe9fbff, -.18, .5, .32], [.5, .1, .42, 0xffffff, .34, -.02, .22], [.4, .1, .36, 0xffffff, -.42, -.02, .32], [.16, .26, .1, 0xc2f0fc, -.4, -.72, .4], [.12, .2, .1, 0xc2f0fc, .3, -.72, .42]]),
   caparazon: () => boxGeo(shell()), pinza: () => boxGeo(claw), dedo: () => boxGeo(finger),
   cangrejo: () => boxGeo([...shell(), ...[-1, 1].flatMap(s => [...claw, ...finger].map(([w, h, d, c, x, y, z]) => [w, d, h, c, s * (.72 + x), .05 + z * .85, .45 + y]))]),   // de frente y con las pinzas en alto
-  barco: () => geo('barco0'), ...Object.fromEntries(BOATS.map((c, i) => ['barco' + i, () => boxGeo(boat(c))])),
+  barco: () => merge([geo('barco0'), 0, 0, 0], [geo('pescador0'), 0, .2, .12]), ...Object.fromEntries(BOATS.map((c, i) => ['barco' + i, () => boxGeo(boat(c))])), ...Object.fromEntries(BOATS.map(([a, b], i) => ['pescador' + i, () => boxGeo(marinero(i, a, b, 0, 0))])),
   temporal: () => boxGeo(cloud()),
   gaviota0: () => boxGeo(bird()), ala: () => boxGeo(wing), gaviota: () => boxGeo([...bird(), ...[-1, 1].flatMap(s => wing.map(([w, h, d, c, x, y, z]) => [w, h, d, c, s * (.2 + x), .16 + y + x * .1, .1 + z]))]),
   corcho: () => boxGeo([[.44, .14, .44, 0xffffff, 0, -.3, 0], [.66, .24, .66, 0xffffff, 0, -.12, 0], [.7, .1, .7, 0x2c3350, 0, .04, 0], [.66, .24, .66, 0xff3b30, 0, .2, 0], [.44, .14, .44, 0xff3b30, 0, .38, 0], [.16, .06, .3, 0xffa79c, -.2, .33, 0], [.1, .42, .1, 0xffcf3d, 0, .64, 0], [.14, .12, .14, 0xff3b30, 0, .9, 0]]),

@@ -100,7 +100,7 @@ for (const v of SEAS) {
 U0.uRip.value = RIP.value;
 const now = { n: 'El de ahora', d: 'El mar que tiene hoy el juego, para comparar.', g: new THREE.Group(), L: [], fn: (x, z) => waveH(x, z) }; scene.add(now.g); const old = createSea(now.g);
 
-const sun = new THREE.DirectionalLight(0xfff0d0, 2.5), hemi = new THREE.HemisphereLight(0xfffaf0, 0x6fc8c0, 1.7); sun.position.set(-25, 60, 30); scene.add(sun, hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.7), hemi = new THREE.HemisphereLight(0xfffaf0, 0xcfe6dc, 2.31); sun.position.set(-25, 60, 30); scene.add(sun, hemi);
 const rod = new THREE.Group(); cam.add(rod); let tip = rod;
 for (let i = 0; i < 6; i++) { const g = new THREE.Group(), w = .1 - i * .012, len = [w, w, .56, i % 2 ? 0xfff3d6 : 0xff6b57, 0, 0, -.28]; g.position.z = i ? -.55 : 0; g.rotation.x = -.05 * i / 3; g.add(solid(boxGeo(i ? [len] : [len, [.16, .16, .8, 0x7a4a2a, 0, 0, .1], [.2, .26, .2, 0x3a3a4c, 0, -.18, -.2], [.3, .06, .06, 0xffcf6e, .16, -.18, -.2]]))); tip.add(g); tip = g; }
 { const e = new THREE.Object3D(); e.position.z = -.55; tip.add(e); tip = e; }

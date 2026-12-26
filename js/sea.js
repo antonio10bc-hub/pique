@@ -10,7 +10,7 @@ export const waveH = (x, z, t = W.t) => (sin(z * .42 - t * .95 + x * .12 + sin(x
 export const U = {
   uTime: { value: 0 }, uAmp: { value: 1 }, uStorm: { value: 0 }, uFrost: { value: 0 },   // uFrost: 0 agua, 1 todo helado
   uHole: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 0)) },        // agujeros abiertos a golpes en el hielo: x, z, radio
-  uAbyss: C(0x1f5f7a), uDeep: C(0x2b7f9b), uMid: C(0x4ea6bd), uLight: C(0xa6dcd6), uFoam: C(0xfff6e6),
+  uAbyss: C(0x1573ae), uDeep: C(0x2089c2), uMid: C(0x40acdc), uLight: C(0x9adff0), uFoam: C(0xfffaf0),
   uHull: { value: [new THREE.Vector3(0, 0, -1)] },                                      // el corcho: x, z, radio
   uRip: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 9, 0)) },      // ondas de las caídas: x, z, edad, fuerza
 };
@@ -47,12 +47,12 @@ const TOP = LIB + `
     vC = mix(c, uFoam, f); vA = max(min(vA, .9), f * .9);
     if (ice(q) > .5) { float e = lace(q * .2, 1.), e2 = lace(q * .55 + 3., 2.), sn = V2(q * .45 + 11.); vec3 i = mix(vec3(.56, .82, .92), vec3(.74, .92, .97), floor(V2(q * .3 + 20.) * 4.) / 3.); i = mix(i, vec3(.95, .99, 1.), step(.56, sn)); i = mix(i, vec3(.42, .72, .87), step(e2, .035) * .45); i = mix(i, vec3(.2, .5, .7), step(e, .05) * .85);
       float rim = 1. - min(min(ice(q + vec2(uS, 0.)), ice(q - vec2(uS, 0.))), min(ice(q + vec2(0., uS)), ice(q - vec2(0., uS)))); i = mix(i, vec3(1.), rim * .8); i += step(.985, H(cell + 31.)) * step(.6, sin(uTime * 3. + r * 60.)) * .4; vC = i; vA = .84 + step(.56, sn) * .1; } ${END('.6')}`;
-const FRAG = `uniform float uS; uniform vec3 uLight; varying vec3 vC; varying vec2 vF; varying vec4 vE; varying float vTop, vA, vDn;
+const FRAG = `uniform float uS; uniform vec3 uLight, uFoam; varying vec3 vC; varying vec2 vF; varying vec4 vE; varying float vTop, vA, vDn;
   void main(){ vec3 c = vC; float a = vA;
     if (vTop > .5) { vec4 e = vec4(1. - vF.x, vF.x, 1. - vF.y, vF.y), lo = step(vE, vec4(-.05)), hi = step(vec4(.05), vE); float l = min(1., dot(lo, step(e, vec4(.13)))), s = min(1., dot(hi, step(e, vec4(.3)))) * (1. - l);
-      if (a > 0.) { c = mix(c, uLight * 1.12, l * .4); a = min(1., a + l * .12); } else c = mix(c, uLight, l * .07); c *= 1. - s * .1; }
-    else c *= .78 - vDn * .15;
-    if (vTop > .5) { float ed = min(min(vF.x, 1. - vF.x), min(vF.y, 1. - vF.y)); c = mix(c * .8, c, smoothstep(.03, .08, ed)); }   // canto de cartón en cada bloque del mar
+      if (a > 0.) { c = mix(c, mix(uLight, uFoam, .5), l * .62); a = min(1., a + l * .12); } else c = mix(c, uLight, l * .22); c *= 1. - s * .1; }
+    else { float v = vDn * 4.4, o = abs(fract(vF.x * 1.5) * 2. - 1.), w = 1. - smoothstep(.12, .24, abs(v - .25 - .5 * o)); c *= .8 - vDn * .15; if (v < 1.1) { c = mix(c, uLight, w * .34); c = mix(c, uLight, step(v, .12) * .5); } }   // costado ondulado, del color del agua
+    if (vTop > .5) { float ed = min(min(vF.x, 1. - vF.x), min(vF.y, 1. - vF.y)); c = mix(c * .95, c, smoothstep(.02, .06, ed)); }   // junta entre bloques, muy suave
     gl_FragColor = vec4(c, a); }`;   // en la capa honda alfa 0: el contorno de tinta no toca el agua
 
 const Z0 = -54, Z1 = 7, XM = 60;

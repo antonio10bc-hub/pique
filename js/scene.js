@@ -12,7 +12,7 @@ const NB = 320, ICE = [[1, 1, 1], [.78, .94, 1], [.6, .85, .96]];
 export function createScene(canvas) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); gl.setPixelRatio(1); gl.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 400); scene.add(cam);
-  const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, hemi); sun.color.setHex(0xfff0d0); sun.intensity = 2.5; sun.position.set(-25, 60, 30); hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0x6fc8c0); hemi.intensity = 1.7;
+  const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, hemi); sun.color.setHex(0xfff0d0); sun.intensity = 1.7; sun.position.set(-25, 60, 30); hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0xcfe6dc); hemi.intensity = 2.31;
   const sea = createSea(scene);
   // mar de cada ronda: los colores pasan poco a poco de uno a otro
   let look = null, mix = 0; const tint = new THREE.Color(), WATER = ['uAbyss', 'uDeep', 'uMid', 'uLight', 'uFoam'];
@@ -37,8 +37,8 @@ export function createScene(canvas) {
     fragmentShader: `uniform sampler2D t, d; uniform vec2 px; uniform float uStorm, uTime; varying vec2 u;
       float iz(vec2 o){ float z = texture2D(d, u + o * px).r * 2. - 1.; return (400.3 - z * 399.7) / 240.; } float H(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
       void main(){ vec4 c = texture2D(t, u); float w = iz(vec2(0.)), l = iz(vec2(1., 0.)) + iz(vec2(-1., 0.)) + iz(vec2(0., 1.)) + iz(vec2(0., -1.)) - 4. * w;
-        c.rgb = mix(c.rgb, vec3(.06, .06, .11), smoothstep(.08, .18, -l / w) * step(.5, c.a) * (1. - smoothstep(60., 150., 1. / w)) * .9);
-        float g = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(vec3(g), c.rgb, 1.1 - uStorm * .4); c.rgb *= 1. - uStorm * .22; c.rgb = mix(c.rgb, c.rgb * vec3(1., .9, .72) + vec3(.03, .02, 0.), .45); float fib = H(vec2(floor(gl_FragCoord.x / 3.), floor(gl_FragCoord.y / 2.))); c.rgb *= .97 + .05 * fib;
+        c.rgb = mix(c.rgb, vec3(.27, .15, .12), smoothstep(.08, .18, -l / w) * step(.5, c.a) * (1. - smoothstep(60., 150., 1. / w)) * .9);
+        float g = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(vec3(g), c.rgb, 1.1 - uStorm * .4); c.rgb *= 1. - uStorm * .22; float fib = H(vec2(floor(gl_FragCoord.x / 3.), floor(gl_FragCoord.y / 2.))); c.rgb *= .97 + .05 * fib;
         vec2 r = floor(gl_FragCoord.xy / vec2(1., 9.)); float x = gl_FragCoord.x + gl_FragCoord.y * .25; c.rgb += step(.985, H(vec2(floor(x), floor(gl_FragCoord.y / 14. + uTime * 26. + H(vec2(floor(x), 1.)) * 40.)))) * uStorm * .3;
         gl_FragColor = vec4(c.rgb, 1.); }` });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post), ps = new THREE.Scene(), pc = new THREE.Camera(); quad.frustumCulled = false; ps.add(quad);

@@ -13,7 +13,7 @@ export function createActors(scene, segs, api, waveH) {
   gull.add(solid(geo('gaviota0')), loot); loot.position.set(0, -.55, .75); loot.rotation.set(0, PI / 2, .25); loot.scale.setScalar(.75); gull.visible = false; scene.add(gull); let gt = -1, take = false, got = false, fled = 0;
   const PATH = new THREE.CatmullRomCurve3([[-9, 10, -24], [-5, 6, -15], [-.6, .5, -7.5], [1.6, 2.4, -5.2], [4, 6, -7], [12, 11, -14]].map(p => new THREE.Vector3(...p)));
   // flota: un lote por color
-  const NB = 40, lots = BOATS.map((_, i) => { const m = new THREE.InstancedMesh(geo('barco' + i), toon, NB); m.frustumCulled = false; m.renderOrder = 2; m.count = 0; scene.add(m); return m; }); let boats = [], bt = 0;
+  const NB = 40, lote = k => BOATS.map((_, i) => { const m = new THREE.InstancedMesh(geo(k + i), toon, NB); m.frustumCulled = false; m.renderOrder = 2; m.count = 0; scene.add(m); return m; }), lots = lote('barco'), gente = lote('pescador'); let boats = [], bt = 0;
   return {
     crabIn() { ct = 0; bye = -1; crab.visible = true; },
     crabOut() { if (ct >= 0 && bye < 0) bye = 0; },
@@ -27,7 +27,7 @@ export function createActors(scene, segs, api, waveH) {
       boats = []; bt = 0; const edge = api.halfW + 5; let n = 0;
       for (let z = -1.6; z > -21; z -= 1.75) { const dir = n++ % 2 ? 1 : -1, v = R(6, 7.5) + (edge > 12 ? 2 : 0), room = v * secs - edge * 2; for (let d = R(0, 1.5); d < room; d += R(2.7, 3.6)) boats.push({ x: -dir * (edge + d), z: z + R(-.25, .25), v: v * dir, p: R(0, 6), c: Math.random() * BOATS.length | 0, s: R(.85, 1.12) }); }
     },
-    clear() { ct = gt = bye = -1; crab.visible = gull.visible = false; boats = []; for (const m of lots) m.count = 0; if (piece) { scene.remove(piece); piece = null; } api.shake = 0; api.push = 0; },
+    clear() { ct = gt = bye = -1; crab.visible = gull.visible = false; boats = []; for (const m of [...lots, ...gente]) m.count = 0; if (piece) { scene.remove(piece); piece = null; } api.shake = 0; api.push = 0; },
     frame(dt, t) {
       api.shake = 0;
       if (ct >= 0) { ct += dt; const inn = min(1, ct / .5), e = ease(inn), snip = ct > .6 && ct < SNAP;   // salta del agua, se agarra, corta y celebra
@@ -44,9 +44,10 @@ export function createActors(scene, segs, api, waveH) {
       api.push = 0;
       if (boats.length) { bt += dt; const n = lots.map(() => 0), B = api.bob.position; let alive = false;
         for (const b of boats) { if (b.sink) { b.sink += dt; if (b.sink > 1) continue; } else b.x += b.v * dt; if (b.v > 0 ? b.x < api.halfW + 5 : b.x > -api.halfW - 5) alive = true; if (Math.abs(b.x) > api.halfW + 6 || n[b.c] >= NB) continue;
-          const y = waveH(b.x, b.z); const s = b.sink || 0; o.position.set(b.x, y + .12 - s * s * 1.9, b.z); o.rotation.set(sin(t * 3 + b.p) * .1 - s * 1.3, b.v > 0 ? PI / 2 : -PI / 2, sin(t * 2.3 + b.p) * .14, 'YXZ'); o.scale.setScalar(b.s); o.updateMatrix(); lots[b.c].setMatrixAt(n[b.c]++, o.matrix);
+          const y = waveH(b.x, b.z); const s = b.sink || 0; o.position.set(b.x, y + .12 - s * s * 1.9, b.z); o.rotation.set(sin(t * 3 + b.p) * .1 - s * 1.3, b.v > 0 ? PI / 2 : -PI / 2, sin(t * 2.3 + b.p) * .14, 'YXZ'); o.scale.setScalar(b.s); o.updateMatrix(); lots[b.c].setMatrixAt(n[b.c], o.matrix);
+          o.position.set(0, .2, .12).applyMatrix4(o.matrix); o.rotation.set(-.42 + sin(t * 3 + b.p) * .06 - s * 1.3, Math.sign(b.v) * .4, sin(t * 5 + b.p) * .07, 'YXZ'); o.updateMatrix(); gente[b.c].setMatrixAt(n[b.c]++, o.matrix);   // el pescador mira a la cámara, para que se le vea la cara
           if (s) continue; if (Math.random() < dt * 2.2) api.splash(b.x + Math.sign(b.v) * 1.1, y + .1, b.z, 1, 2); if (Math.abs(b.x - B.x) < 1.4 && Math.abs(b.z - B.z) < .9) api.push = b.v * .8; }   // si te pasa por encima, arrastra el corcho
-        lots.forEach((m, i) => { m.count = n[i]; m.instanceMatrix.needsUpdate = true; }); if (!alive) { boats = []; for (const m of lots) m.count = 0; } }
+        for (const l of [lots, gente]) l.forEach((m, i) => { m.count = n[i]; m.instanceMatrix.needsUpdate = true; }); if (!alive) { boats = []; for (const m of [...lots, ...gente]) m.count = 0; } }
     },
   };
 }
