@@ -64,14 +64,20 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, compar
     F.className = 'view' + (L.length > 6 ? ' muchos' : '');
     F.innerHTML = `<div class="fEsc" id="fFin"><b>¡Se acabó!</b></div>
       <div class="fEsc" id="fCta" hidden><h2>Así ha ido</h2><div class="fNums">${cuentas.map(([n, a, b]) => `<div class="fNum"><b>${n}</b><span>${esc(n === 1 ? a : b)}</span></div>`).join('')}</div></div>
-      <div id="fClas" hidden><div id="fRueda"><h2 id="fTit" aria-live="polite">Clasificación</h2>${L.map(p => `<div class="sitio ${g.includes(p) ? 'oro' : ''}" data-n="${place(L, p)}">${fila(L, p, g)}</div>`).join('')}
-      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${esc(d.n)}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fPie" hidden></div></div>`;
+      <div id="fClas" hidden><div class="fCaja"><div id="fRueda"><h2 id="fTit" aria-live="polite">Clasificación</h2>${L.map(p => `<div class="sitio ${g.includes(p) ? 'oro' : ''}" data-n="${place(L, p)}">${fila(L, p, g)}</div>`).join('')}
+      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${esc(d.n)}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fBar" aria-hidden="true" hidden><i></i></div></div><div id="fPie" hidden></div></div>`;
+    $('fRueda').onscroll = barra; alto.disconnect(); alto.observe($('fRueda'));
     v.q = guion(L, g, datos, cuentas); v.reloj = setInterval(paso, 50); paso();
+  }
+  const alto = new ResizeObserver(() => barra());
+  function barra() {   // dónde va y cuánto se ve de la lista
+    const R = $('fRueda'), B = $('fBar'); if (!R || !B) return; const h = R.clientHeight, s = R.scrollHeight; B.hidden = s <= h + 1; if (B.hidden) return;
+    const a = B.clientHeight, t = Math.max(36, a * h / s); B.firstChild.style.height = `${t}px`; B.firstChild.style.transform = `translateY(${(a - t) * Math.min(1, Math.max(0, R.scrollTop / (s - h)))}px)`;
   }
   function paso() {
     const t = (performance.now() - v.t0) / 1000;
     while (v && v.i < v.q.length && v.q[v.i][0] <= t) { const [cuando, f] = v.q[v.i++], vivo = t - cuando < .8; f(vivo); if (!vivo) F.querySelectorAll('.ya, .ya .fila, #fTit').forEach(e => e.classList.add('tarde')); }   // quien llega tarde lo ve ya puesto
-    if (v && v.i >= v.q.length) clearInterval(v.reloj);
+    barra(); if (v && v.i >= v.q.length) clearInterval(v.reloj);
   }
   function para() { if (v) clearInterval(v.reloj); v = null; F.className = 'view'; F.innerHTML = ''; }
   return { empieza, para, pie, adelanta(s) { if (v) { v.t0 -= s * 1000; paso(); } } };   // adelanta: para las pruebas
