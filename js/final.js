@@ -1,53 +1,78 @@
-// FIN DE PARTIDA en cada pantalla: fuera cañas → recuento (todos suben a la vez y el que gana se para el último) → podio.
-// Va con el reloj del juego (frame), no con temporizadores: si se empieza otra ronda a medias, basta con stop().
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), $ = i => document.getElementById(i);
-const CROWN = '<svg class="crown" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d2b1f" d="M0 0h3v2h1V1h1V0h1v1h1v1h1V0h3v8H0z"/><path fill="#ffcf6e" d="M1 1h1v2h2V2h1V1h1v1h1v1h2V1h1v6H1z"/><path fill="#ff6b57" d="M5 4h1v1H5z"/><path fill="#fff" d="M2 4h1v1H2zM8 4h1v1H8z"/></svg>';
-const STOP = 2.1, TICKS = 3, REST = .7, RISE = .65;   // segundos: cartel, recuento como mucho, suspense y entre escalón y escalón
+// FINAL DE PARTIDA, el mismo de Sports Roulette. Una secuencia igual para todos: cartel, recuento, clasificación del último al primero, campeón, lo más destacado y botones.
+// Va con el reloj de la sala (room.after: segundos desde que acabó), así que todos ven lo mismo a la vez y quien recarga entra por donde va.
+import { ranking, tied, awards, resumen } from './rules.js';
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), az = (a, b) => a + Math.random() * (b - a);
 const plural = n => `${n} ${n === 1 ? 'pez' : 'peces'}`;
-import { createConfetti } from './confeti.js';
-import { awards } from './rules.js';
-// la silueta del juego, en el color de cada uno: en el recuento tampoco se dice qué ha pescado nadie
-const FISH = '<svg class="fishy" viewBox="0 0 18 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c12" d="M0 1h4v1h1v1h1v-1h2V1h6v1h2v1h1v1h1v3h-1v1h-1v1h-2v1H8V9H6V8H5v1H4v1H0V8h1V7h1V4H1V3H0z"/><path fill="var(--c)" d="M1 2h2v1h1v1h3V3h1V2h6v1h2v1h1v3h-1v1h-2v1H8V8H7V7H4v1H3v1H1V8h1V7h1V4H2V3H1z"/><path fill="#fff" opacity=".45" d="M8 3h6v1H8z"/><path fill="#2a1c12" d="M14 4h1v2h-1z"/></svg>';
-export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN.replace('crown', 'mini')}${+n}</i>` : '';
-export function createFinal(sc, A, rank, ready = () => {}) {
-  const box = $('v-end'), conf = createConfetti($('confeti')); let stage = '', t = 0, L = [], me = '', shown = -1, len = 0, up = 0, rows = [], clock = 0, prizes = [], turn = -1, done = 0;
-  const top = () => L[0]?.score || 0, place = p => 1 + L.filter(q => q.score > p.score).length;
-  const to = s => { stage = box.dataset.s = s; t = 0; };
-  function count() {   // en el orden de la sala, para no chivar quién gana
-    to('count'); shown = -1; len = top() ? Math.min(TICKS, .8 + top() * .13) : .4; $('win').textContent = 'Recuento';
-    $('tally').innerHTML = [...L].sort((a, b) => a.at - b.at).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><span>${esc(p.name)}</span><div class="track"><i></i>${FISH}</div><b>0</b></li>`).join('');
-    rows = [...L].sort((a, b) => a.at - b.at).map((p, i) => ({ p, el: $('tally').children[i], n: 0 }));
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CROWN = '<svg class="mini" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d2b1f" d="M0 0h3v2h1V1h1V0h1v1h1v1h1V0h3v8H0z"/><path fill="#ffcf6e" d="M1 1h1v2h2V2h1V1h1v1h1v1h2V1h1v6H1z"/><path fill="#ff6b57" d="M5 4h1v1H5z"/><path fill="#fff" d="M2 4h1v1H2zM8 4h1v1H8z"/></svg>';
+const FICHA = '<svg class="ficha" viewBox="0 0 12 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c12" d="M3 0h6v1h1v5h1v4h-1v3H2v-3H1V6h1V1h1z"/><path fill="#ffd9b8" d="M3 2h6v4H3z"/><path fill="#7a4526" d="M3 1h6v1H3z"/><path fill="#2a1c12" d="M4 3h1v2H4zM7 3h1v2H7z"/><path fill="var(--c)" d="M2 7h8v2H9v1H3V9H2z"/><path fill="#fff" d="M3 11h2v1H3zM7 11h2v1H7z"/></svg>';
+export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN}${+n}</i>` : '';
+
+// host(): ¿soy el anfitrión? · otra, sal: qué hacen los botones · sure: pide el segundo toque · postal: la imagen para compartir
+export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, comparte, say }) {
+  const F = $('v-end'); let v = null;
+  const place = (L, p) => 1 + L.filter(q => q.score > p.score).length;
+  const titulo = g => g.length > 1 ? `Empate: ${g.map(p => p.name).join(' y ')}` : g[0].id === me() ? '¡Has ganado!' : `¡Gana ${g[0].name}!`;
+  function guion(L, g, datos, cuentas) {
+    const q = [], $$ = s => [...F.querySelectorAll(s)]; let t = 0;
+    const en = (dt, f) => { t += dt; q.push([t, f]); }, ve = (id, si) => $(id).hidden = !si, rueda = (top, ya) => $('fRueda').scrollTo({ top, behavior: ya || quieto ? 'auto' : 'smooth' });
+    // mueve solo la lista, lo justo para que se vea (arriba = la pone la primera)
+    const baja = (el, arriba, ya) => { const R = $('fRueda'), a = R.getBoundingClientRect(), b = el.getBoundingClientRect(); if (arriba || b.top < a.top + 14) rueda(R.scrollTop + b.top - a.top - (arriba ? 0 : 14), ya); else if (b.bottom > a.bottom - 24) rueda(R.scrollTop + b.bottom - a.bottom + 24, ya); };
+    en(0, vivo => { if (vivo) { A.finBaja(total * 1000); A.fin('fin'); buzz([200, 100, 200]); } });
+    en(2.7, () => { ve('fFin', false); ve('fCta', true); });
+    $$('.fNum').forEach((el, i) => en(i ? .55 : .35, vivo => { el.classList.add('ya'); if (vivo) { A.fin('cuenta', { rate: 1 + i * .09 }); sube(el.querySelector('b'), cuentas[i][0]); } }));
+    // clasificación, del último al primero: el pelotón va rápido y los tres primeros, despacio
+    en(2.3, () => { ve('fCta', false); ve('fClas', true); baja($$('.sitio').at(-1), false, true); });
+    const pel = Math.max(0, L.length - (g.length ? 3 : 0)), paso = pel ? Math.max(.24, Math.min(.5, 2.4 / pel)) : 0; let hechos = 0;
+    for (let i = L.length - 1; i >= g.length; i--) {
+      const lento = g.length && i < 3, k = hechos++;
+      en(k ? lento ? 1.15 : paso : .8, vivo => { const s = $$('.sitio')[i]; s.classList.add('ya', lento ? 'top' : k % 2 ? 'izq' : 'der'); baja(s); if (vivo) { A.fin('puesto', { rate: 2 ** (Math.min(k, 9) / 12) }); if (lento) buzz(40); } });
+    }
+    if (g.length) {
+      en(1.1, vivo => { $$('.sitio').slice(0, g.length).forEach(s => s.classList.add('duda')); rueda(0); $('fTit').textContent = g.length > 1 ? 'Y en lo más alto…' : 'Y gana…'; if (vivo) A.fin('redoble'); });
+      en(1.75, vivo => {
+        $$('.sitio').slice(0, g.length).forEach(s => { s.classList.remove('duda'); s.classList.add('ya', 'campeon'); }); $('fTit').textContent = titulo(g); $('fTit').classList.add('gana'); F.classList.add('fiesta');
+        if (vivo) { A.fin('campeon'); buzz(g.some(p => p.id === me()) ? [80, 50, 80, 50, 80, 50, 400] : 200); confeti(g); }
+      });
+      en(3.8, () => {});
+    } else { en(.9, vivo => { $('fTit').textContent = '¡Nadie ha pescado nada!'; if (vivo) A.fin('igual'); }); en(1.6, () => {}); }
+    if (datos.length) {
+      en(0, () => { ve('fExtra', true); baja($('fExtra'), true); });
+      $$('.dato').forEach((el, i) => en(i ? 1.05 : .55, vivo => { el.classList.add('ya'); baja(el); if (vivo) A.fin('dato', { rate: 2 ** ([0, 2, 4, 7, 9][i] / 12) }); }));
+    }
+    en(datos.length ? 1.9 : 0, vivo => { v.pie = true; pie(); rueda(0); F.classList.add('done'); if (vivo) A.fin('open'); });
+    const total = t; return q;
   }
-  function podium(now) {
-    to('podium'); up = 0; const first = L.filter(p => p.score === top()), P = L.slice(0, 3), order = P.length === 3 ? [P[1], P[0], P[2]] : P;
-    $('win').textContent = !top() ? '¡Nadie ha pescado nada!' : first.length > 1 ? '¡Empate!' : first[0].id === me ? '¡Has ganado!' : `¡Gana ${first[0].name}!`;
-    $('podium').innerHTML = order.map(p => { const n = place(p); return `<li class="p${n} ${p.id === me ? 'me' : ''}" data-n="${P.indexOf(p)}" style="--c:${p.color};--l:${Math.max(6, p.name.length)}">${n === 1 && top() ? CROWN : ''}<span>${esc(p.name)}</span><div class="step"><em class="m${n}">${n}</em><b>${p.score}</b><small>${plural(p.n)}${wins(p.wins)}</small></div></li>`; }).join('');
-    if (now) { t = 99; box.classList.add('now'); }
+  function sube(el, n) { if (quieto || !n) return; const t0 = performance.now(), f = () => { const k = Math.min(1, (performance.now() - t0) / 700); el.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && el.isConnected) requestAnimationFrame(f); }; f(); }
+  function confeti(g) {
+    if (quieto) return; const d = document.createElement('div'), col = [...g.map(p => p.color), '#ffcf6e', '#fff4dc', '#9fd38f']; d.className = 'confeti'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = Array.from({ length: 80 }, (_, i) => `<i style="left:${az(-2, 100)}%;background:${col[i % col.length]};--x:${az(-70, 70)}px;--g:${az(360, 1100)}deg;animation-delay:${i < 45 ? az(0, .5) : az(.8, 2.2)}s;animation-duration:${az(1.9, 3.2)}s"></i>`).join('');
+    F.append(d); setTimeout(() => d.remove(), 5600);
   }
-  function prize(i) { const a = prizes[i], el = $('prize'); turn = i; el.innerHTML = `<b>${esc(a.t)}</b><span>${esc(a.name)} · ${esc(a.s)}</span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
-  const last = () => Math.min(3, L.length);
-  return {
-    get stage() { return stage; }, get lifting() { return stage === 'stop'; },
-    play(room, id, live) {   // live: acaba de terminar delante de mí; si no (he recargado), directamente el podio
-      L = rank(room).map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, n: p.n, wins: p.wins || 0, at: room.players.indexOf(p) })); prizes = awards(room).map(a => { const p = L.find(q => q.id === a.id); return { ...a, name: p.name, color: p.color }; }); turn = -1; done = 0; $('prize').innerHTML = ''; $('prize').hidden = !prizes.length; me = id; box.classList.remove('now', 'done');
-      if (live) { to('stop'); $('win').innerHTML = '¡Se acabó<br>el tiempo!'; A.whistle(); } else podium(true);
-    },
-    stop() { stage = box.dataset.s = ''; sc.lift = 0; conf.stop(); box.classList.remove('now', 'done'); },
-    skip() { if (stage === 'count' && t > .8) podium(false); },   // con margen: puede venir de tocar sin parar
-    frame() {   // reloj propio: el del juego se frena en móviles lentos y el final duraría más en unos que en otros
-      const now = performance.now(), dt = Math.min(1.2, (now - clock) / 1000); clock = now;
-      if (!stage) return; t += dt;
-      if (stage === 'stop') { sc.lift = Math.min(1, Math.max(0, t - .15) / .7); if (t > STOP) count(); return; }
-      sc.lift = 0;
-      if (stage === 'count') {
-        const k = Math.min(1, Math.max(0, t - .5) / len), v = Math.round(top() * k); if (v !== shown) { if (v > 0) A.tally(k); shown = v; }
-        for (const r of rows) { const n = Math.min(r.p.score, v); r.el.style.setProperty('--k', top() ? Math.min(r.p.score, top() * k) / top() : 0); if (n !== r.n) r.el.lastChild.textContent = r.n = n; if (k === 1 || (v > r.p.score)) { r.el.classList.toggle('out', r.p.score < top()); r.el.classList.toggle('won', k === 1 && r.p.score === top() && v > 0); } }
-        if (t > .5 + len + REST) podium(false); return;
-      }
-      const n = Math.min(last(), 1 + Math.floor(t / RISE));   // suben del último al primero
-      while (up < n) { const el = $('podium').querySelector(`[data-n="${last() - 1 - up}"]`); el?.classList.add('up'); up++; if (t < 90) up === last() ? A.end() : A.step(up); if (up === last()) { box.classList.add('done'); if (top()) conf.fire(); ready({ L: L.map(p => ({ ...p, place: place(p), peces: plural(p.n) })), prizes }); } }
-      if (up === last() && prizes.length) { done += dt; const i = Math.floor(Math.max(0, done - .5) / 2.8) % prizes.length; if (done > .5 && i !== turn) prize(i); }   // los premios van pasando de uno en uno
-      conf.frame(dt);
-    },
-  };
+  function pie() {   // también cuando cambia el anfitrión
+    if (!v?.pie) return; const h = `${host() ? '<button class="btn gold big" id="f-otra">Otra partida</button>' : '<p>El anfitrión puede empezar otra.</p>'}<div class="fDos"><button class="btn olive" id="f-foto">Compartir</button><button class="btn warm" id="f-sal">Salir de la sala</button></div>`; $('fPie').hidden = false;
+    if (v.h === h) return; v.h = h; $('fPie').innerHTML = h; if ($('f-otra')) $('f-otra').onclick = otra; sure($('f-sal'), sal);
+    v.foto ||= postal(v.datos).catch(() => null);   // se dibuja ya: al tocar tiene que estar lista
+    $('f-foto').onclick = async () => { const f = await v?.foto; if (!f) return say('No se ha podido crear la imagen'); try { if (await comparte(f) === 'saved') say('Imagen guardada'); } catch { say('No se ha podido crear la imagen'); } };
+  }
+  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}">${g.includes(p) ? FICHA : ''}<span class="pos">${place(L, p)}</span><span class="nom"><b>${esc(p.name)}</b><small>${plural(p.n)}${wins(p.wins)}</small></span><span class="pts">${p.score}</span></div>`;
+  function empieza(room) {
+    para(); const L = ranking(room), g = tied(room), cuentas = resumen(room);
+    const datos = awards(room).map(a => ({ t: a.t, n: L.find(p => p.id === a.id).name, d: a.s }));
+    v = { room, t0: performance.now() - (room.after || 0) * 1000, i: 0, pie: false, h: '' };
+    v.datos = { L: L.map(p => ({ ...p, place: place(L, p), peces: plural(p.n) })), prizes: awards(room).map(a => { const p = L.find(q => q.id === a.id); return { ...a, name: p.name, color: p.color }; }) };
+    F.className = 'view' + (L.length > 6 ? ' muchos' : '');
+    F.innerHTML = `<div class="fEsc" id="fFin"><b>¡Se acabó!</b></div>
+      <div class="fEsc" id="fCta" hidden><h2>Así ha ido</h2><div class="fNums">${cuentas.map(([n, a, b]) => `<div class="fNum"><b>${n}</b><span>${esc(n === 1 ? a : b)}</span></div>`).join('')}</div></div>
+      <div id="fClas" hidden><div id="fRueda"><h2 id="fTit" aria-live="polite">Clasificación</h2>${L.map(p => `<div class="sitio ${g.includes(p) ? 'oro' : ''}" data-n="${place(L, p)}">${fila(L, p, g)}</div>`).join('')}
+      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${esc(d.n)}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fPie" hidden></div></div>`;
+    v.q = guion(L, g, datos, cuentas); v.reloj = setInterval(paso, 50); paso();
+  }
+  function paso() {
+    const t = (performance.now() - v.t0) / 1000;
+    while (v && v.i < v.q.length && v.q[v.i][0] <= t) { const [cuando, f] = v.q[v.i++], vivo = t - cuando < .8; f(vivo); if (!vivo) F.querySelectorAll('.ya, .ya .fila, #fTit').forEach(e => e.classList.add('tarde')); }   // quien llega tarde lo ve ya puesto
+    if (v && v.i >= v.q.length) clearInterval(v.reloj);
+  }
+  function para() { if (v) clearInterval(v.reloj); v = null; F.className = 'view'; F.innerHTML = ''; }
+  return { empieza, para, pie, adelanta(s) { if (v) { v.t0 -= s * 1000; paso(); } } };   // adelanta: para las pruebas
 }

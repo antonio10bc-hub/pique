@@ -19,7 +19,7 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `img/enlace.jpg`: la imagen que sale al compartir el enlace. Su dirección completa está en `index.html`: si cambia el dominio, hay que cambiarla ahí.
 - `js/sea.js`: mar abierto en dos capas de bloques, el agua honda y una superficie translúcida con oleaje; las siluetas van entre las dos. `js/scene.js` y `js/models.js`: cámara, caña, siluetas y lo que se pesca.
 - `js/texts.js`: todo lo que se le dice al jugador en cada momento.
-- `js/final.js`: el fin de partida (cartel, recuento y podio) en cada pantalla, con el confeti de `js/confeti.js`.
+- `js/final.js`: el fin de partida (cartel, resumen, clasificación del último al primero, campeón y destacados), el mismo de Sports Roulette.
 - `js/mar-temas.js`: los colores del mar de cada ronda (solo aspecto). `js/compartir.js`: la imagen del podio.
 - Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes, solo en la primera ronda de la sala), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
 - `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
