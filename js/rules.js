@@ -63,10 +63,11 @@ export function pickKind(sab = 'normal', rnd = Math.random, n = 4, m = {}) {   /
   const f = SABF[sab] ?? 1, u = m.luck || 0, w = k => { const c = CATCH[k]; return c.w * (c.sab ? m.stage === 'calma' ? 0 : f * (1 + u * .5) : c.all ? m.stage ? 0 : Math.min(1, 4 / n) : c.pts > 1 ? 1 + u : 1 - u * .5); }, ks = Object.keys(CATCH); let r = rnd() * ks.reduce((a, k) => a + w(k), 0);
   for (const k of ks) if ((r -= w(k)) <= 0) return k; return ks[0];
 }
-export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, gulls: [], reto: null, again: false, sea: '' });
+export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, after: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, gulls: [], reto: null, again: false, sea: '' });
 const fresh = () => ({ hit: 0, got: 0, snap: 0, kg: 0, k: '' });   // para los premios: sabotajes hechos y recibidos, sedales rotos y mejor captura
 export const ranking = room => [...room.players].sort((a, b) => b.score - a.score || b.n - a.n);
 const find = (room, id) => room.players.find(p => p.id === id);
+export const tied = room => { const m = Math.max(...room.players.map(p => p.score)); return m > 0 ? room.players.filter(p => p.score === m) : []; };   // quien gana, o quienes empatan arriba
 
 export function join(room, id, name, bot = false) {
   const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); return old; }
@@ -110,7 +111,9 @@ export function gullDone(room, id, n, saved) {
 export const CARAS = ['risa', 'burla', 'enfado', 'llanto'];
 export function react(room, id, e) { const p = find(room, id), to = p?.foe; if (room.phase !== 'play' || !to || !Number.isInteger(e) || !CARAS[e] || !find(room, to)) return null; p.foe = null; return { react: e, from: id, to }; }
 export function snapped(room, id) { const p = find(room, id); if (room.phase !== 'play' || !p || (p.st ||= fresh()).snap >= 99) return false; p.st.snap++; return true; }
-// PREMIOS del podio: uno por tipo, y si hay empate se lo lleva quien quedó peor
+// RESUMEN de la partida: lo que se cuenta al acabar, antes de la clasificación
+export const resumen = room => { const sum = f => room.players.reduce((a, p) => a + f(p), 0); return [[sum(p => p.n), 'pez pescado', 'peces pescados'], [sum(p => p.st?.hit || 0), 'sabotaje', 'sabotajes'], [sum(p => p.st?.snap || 0), 'sedal roto', 'sedales rotos'], [sum(p => p.score), 'punto entre todos', 'puntos entre todos']]; };
+// PREMIOS del final: uno por tipo, y si hay empate se lo lleva quien quedó peor
 export function awards(room) {
   const L = ranking(room).reverse(), best = f => { let w = null; for (const p of L) if (p.st && p.st[f] > (w ? w.st[f] : 0)) w = p; return w; }, num = (n, a, b) => `${n} ${n === 1 ? a : b}`, out = [];
   const add = (f, t, s) => { const p = best(f); if (p) out.push({ id: p.id, t, s: s(p.st) }); };
@@ -119,9 +122,10 @@ export function awards(room) {
 }
 export function finish(room) { if (room.phase !== 'count' && room.phase !== 'play') return false; Object.assign(room, { phase: 'play', left: 0, evs: [] }); return tick(room, 0); }   // el anfitrión la da por terminada
 export function tick(room, dt) {   // true cuando cambia de fase
+  if (room.phase === 'end') room.after = (room.after || 0) + dt;   // reloj del final, igual para todos
   if (room.phase !== 'count' && room.phase !== 'play') return false;
   if (room.phase === 'play' && worldOf(room)) return false; for (const p of room.players) if (p.safe > 0) p.safe -= dt; room.left -= dt; if (room.left > 0) return false;
-  if (room.phase === 'count') { room.phase = 'play'; room.left = room.dur; } else { const m = Math.max(...room.players.map(p => p.score)); if (m > 0) for (const p of room.players) if (p.score === m) p.wins = (p.wins || 0) + 1; Object.assign(room, { phase: 'end', left: 0, evs: [], evq: [], gulls: [], reto: null }); } return true;
+  if (room.phase === 'count') { room.phase = 'play'; room.left = room.dur; } else { const m = Math.max(...room.players.map(p => p.score)); if (m > 0) for (const p of room.players) if (p.score === m) p.wins = (p.wins || 0) + 1; Object.assign(room, { phase: 'end', left: 0, after: 0, evs: [], evq: [], gulls: [], reto: null }); } return true;
 }
 // los bots no ven peces: sacan algo cada pocos segundos y atacan casi siempre a quien va ganando
 export function botTurn(room, p, rnd = Math.random) {
@@ -174,7 +178,7 @@ const saneEv = e => !!e && ['anzuelo', 'globo', 'cofre'].includes(e.k) && [e.id,
   && (e.k !== 'cofre' || e.need > 0) && (e.k !== 'anzuelo' || [e.a, e.b].every(x => Number.isFinite(e.taps[x])));
 // lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
 export function sane(r) {
-  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && [r.left, r.term, r.rev].every(Number.isFinite) && Array.isArray(r.players) && r.players.length <= MAX
+  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && [r.left, r.term, r.rev].every(Number.isFinite) && (r.after === undefined || Number.isFinite(r.after)) && Array.isArray(r.players) && r.players.length <= MAX
     && r.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && Number.isFinite(p.score) && Number.isFinite(p.n)
       && [p.wins, p.run, p.safe].every(v => v === undefined || Number.isFinite(v)) && (p.st === undefined || !!p.st && ['hit', 'got', 'snap', 'kg'].every(f => Number.isFinite(p.st[f]))))
     && Array.isArray(r.gulls) && r.gulls.length < 60 && r.gulls.every(g => !!g && Number.isFinite(g.n) && Number.isFinite(g.left)) && Array.isArray(r.evs) && r.evs.length <= MAX && r.evs.every(saneEv) && Array.isArray(r.evq) && r.evq.length < 60 && (r.reto === null || !!r.reto && Object.hasOwn(RETOS, r.reto.k) && Number.isFinite(r.reto.left));

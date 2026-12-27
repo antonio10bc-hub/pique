@@ -112,8 +112,20 @@ export const A = {
   face(i) { [[9, 5, 9, 5, 9], [0, 4, 0, 4], [-9, -9, -10], [7, 5, 3, 0]][i].forEach((n, j) => i === 2 ? cue(n + 9, .45, j * .13) : mar(n, .36, j * .1)); },
   boom() { duck(.2, .7); tone(150, .6, .7, { to: 32, in: .003 }); air(1100, .75, .9, { to: 80 }); bubs(7, .12, .25, .6); },
   whistle() { duck(.15, 1.2); rest = now() + 14; for (const [at, d] of [[0, .15], [.21, .7]]) for (const f of [2050, 2140]) for (const [k, v] of [[1, .085], [2, .014]]) tone(f * k, d, v, { at, in: .015, vib: 32 }); splash(.6, .22); },   // la música espera al podio
-  tally(k) { mar([0, 2, 4, 7, 9][k * 14 % 5 | 0] + 12 * (k * 14 / 5 | 0) - 12, .22); }, step(n) { duck(.4, .4); const c = CH[n > 1 ? 'G' : 'F']; tone(95, .2, .4, { to: 48 }); c.forEach((k, i) => cue(k, .28, i * .012)); mar(c[2], .35); },
   end() { rest = now() + 2.6; tone(98, .3, .4, { to: 50 }); [[0, 0], [4, .1], [7, .2], [12, .3], [7, .5], [12, .62], [16, .78], [19, .94], [24, .94]].forEach(([n, at]) => mar(n, .42, at)); [0, .3, .62, .94].forEach((at, i) => CH[['C', 'F', 'G', 'C'][i]].forEach((n, j) => cue(n, .24, at + j * .012))); },
+  // momentos del final, con los mismos nombres que en Sports Roulette
+  finBaja(ms) { duck(.3, ms / 1000); },
+  fin(k, { rate = 1 } = {}) {
+    const n = 12 * Math.log2(rate);
+    if (k === 'fin') this.whistle();
+    else if (k === 'cuenta') { for (let i = 0; i < 9; i++) wood((1 + i * .08) * rate, .12 + i * .02, i * .06); mar(7 + n, .45, .6); mar(19 + n, .3, .68); }
+    else if (k === 'puesto') { wood(.8 * rate, .25); mar(2 + n, .4, .02); mar(7 + n, .4, .07); }
+    else if (k === 'redoble') for (let i = 0; i < 38; i++) air(1900, .07, .08 + .3 * (i / 38) ** 1.6, { type: 'bandpass', q: .8, at: i * .045 });
+    else if (k === 'campeon') this.end();
+    else if (k === 'igual') { wood(1, .4); wood(1, .35, .11); }
+    else if (k === 'dato') { mar(7 + n, .4, .05); mar(19 + n, .18, .05); }
+    else if (k === 'open') { air(700, .16, .25, { type: 'bandpass', to: 2600, in: .05 }); mar(4, .25, .07); }
+  },
   frame(pull, storm, cold = 0) {   // pull: 0–1, tensión al recoger; cold: con hielo la música suena como bajo el agua
     if (!ac || ac.state !== 'running') return; const t = now();
     if (pull && t > reelAt) { reelAt = t + .13 - pull * .065; wood(1.35 + pull * .8, .1 + pull * .08); }

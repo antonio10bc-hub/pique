@@ -25,8 +25,8 @@ const fish = createFishing(sc, {
 });
 const sab = createSabotage(sc, { fishing: fish, A, gull: (n, ok) => Room.act.gull(n, ok), score: () => Room.mine()?.score || 0, saved: (t, s) => { A.ring(); pop(t, s); } });
 const ev = createEvents(sc, { S, A, fishing: fish, sab, send: Room.act.taps, pop });
-let photo = null;   // la imagen del podio se prepara en cuanto sale, para tenerla lista al tocar «Compartir»
-const fin = createFinal(sc, A, R.ranking, d => { photo = null; const p = podiumImage({ ...d, mar: sc.photo(), url: location.host }); photo = p; p.catch(() => {}); });
+const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A.hook(); Room.act.lobby(); }, sal: () => quit(), sure: (b, f) => sure(b, f), buzz, say,
+  postal: d => podiumImage({ ...d, mar: sc.photo(), url: location.host }), comparte: img => shareImage(img, '¡Mira cómo ha quedado la pesca en Pique!', location.origin) });
 const feed = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'mine'; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 4200); };
 let panel = '';
 function fire(to) { if (ev.globo) return Room.act.pass(to); if (!ammo) return; const c = R.CATCH[ammo]; Room.act.attack(to); A.cast(); pop('¡Enviado!', `${c.you} ${S.room.players.find(p => p.id === to)?.name || ''}`); ammo = null; drawAmmo(); }
@@ -78,15 +78,15 @@ function render(r) {
   if (me) sc.rod(me.color); sc.sea(r.sea);
   $('board').innerHTML = R.ranking(r).filter((p, i, L) => L.length <= 10 || i < 8 || p.id === S.id).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
   drawGame();
-  if (r.phase === 'end') { const few = seated.length < R.MIN; $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; $('again').disabled = few; $('again').textContent = few ? 'Falta otro jugador' : '¡Otra ronda!'; }
+  if (r.phase === 'end') fin.pie();
 }
 function onPhase(was) {
   if (phase !== 'play') body.dataset.mode = ''; reply = 0; game(false); if (phase !== 'lobby') setTimeout(endEdit);
-  if (phase !== 'end') fin.stop();
+  if (phase !== 'end') fin.para();
   if (phase === 'lobby') { show('lobby'); fish.clear(); sab.clear(); ev.clear(); ammo = null; drawAmmo(); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); $('mode').textContent = ''; mode = ''; } }
   if (phase === 'end') { const live = was === 'play' && view === 'play', b = sc.bob.position; if (live && sc.lineTo) sc.splash(b.x, .4, b.z, 16, 5);   // fuera cañas: lo que hubiera a medias se pierde
-    settings(false); ev.clear(); sab.clear(); fish.clear(); ammo = null; drawAmmo(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.play(S.room, S.id, live); if (live) buzz([120, 60, 260]); }
+    settings(false); ev.clear(); sab.clear(); fish.clear(); ammo = null; drawAmmo(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.empieza(S.room); }
   A.play(phase); if (phase === 'play' && was === 'count') A.count(0);
 }
 Room.init({
@@ -114,7 +114,7 @@ async function update(odd) {
 }
 function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editing)) { sessionStorage.setItem('pique.upd', stale); stale = false; location.reload(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
-function goHome() { editing = false; settings(false); game(false); fin.stop(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
+function goHome() { editing = false; settings(false); game(false); fin.para(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
@@ -123,11 +123,10 @@ $('own').onclick = () => { $('incode').value = ''; invited(''); };
 $('create').onclick = () => { if (invite) return $('join').requestSubmit();  A.start(); A.hook(); phase = ''; Room.create(nameOf()); };
 $('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return say('El código tiene 5 letras o números'); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
-$('start').onclick = $('again').onclick = () => { A.hook(); Room.act.start(); }; $('tolobby').onclick = () => Room.act.lobby(); $('bot').onclick = () => { A.plop(); Room.act.bot(); };
+$('start').onclick = () => { A.hook(); Room.act.start(); }; $('bot').onclick = () => { A.plop(); Room.act.bot(); };
 $('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(yo); });
 const quit = () => { Room.quit(); phase = ''; goHome(); };
 for (const b of document.querySelectorAll('[data-quit]')) b.onclick = quit;
-$('foto').onclick = async () => { if (!photo) return; const b = $('foto'); b.disabled = true; try { const st = await shareImage(await photo, '¡Mira cómo ha quedado la pesca en Pique!', location.origin); if (st === 'saved') say('Imagen guardada'); } catch { say('No se ha podido crear la imagen'); } b.disabled = false; };
 const link = () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); return u.href; };
 $('mesa').onclick = $('share').onclick = async () => { const text = `¡Ven a pescar a Pique! Sala ${S.code}`; try { if (navigator.share) return await navigator.share({ title: 'Pique', text, url: link() }); await navigator.clipboard.writeText(link()); say('Enlace copiado'); } catch (e) { if (e?.name !== 'AbortError') say(link()); } };
 const sndText = () => { for (const k of ['mus', 'snd']) { $(k).checked = A[k]; $('game').querySelector(`[data-snd=${k}]`).checked = A[k]; } }, mute = () => { A.start(); A.toggle(); sndText(); say(A.on ? 'Con música y sonidos' : 'Todo en silencio'); }; sndText();
@@ -158,7 +157,6 @@ addEventListener('pointerdown', () => A.start()); document.addEventListener('vis
 
 // ---------- mano ----------
 const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } if (!sab.tap(x, y)) fish.down(x, y); };
-$('v-end').addEventListener('pointerdown', e => { if (!e.target.closest('button')) fin.skip(); });
 $('c').addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX, e.clientY); }); addEventListener('pointerup', () => fish.release()); addEventListener('pointercancel', () => fish.release()); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute();   // M: silencio total, menos al escribir
   if (e.code === 'Space' && view === 'play' && !e.repeat && $('game').hidden) { e.preventDefault(); press(innerWidth / 2, innerHeight * .5); } }); addEventListener('keyup', e => { if (e.code === 'Space') fish.release(); });
@@ -169,7 +167,7 @@ function hud() { const e = ev.info, q = ev.reto; const c = ev.chest, open = c &&
 let hintKey = '', mode = '';
 let last = performance.now(), T = 0;
 function frame(dt) {
-  T += dt; fin.frame(dt); sc.menu += ((view === 'play' || fin.lifting ? 0 : 1) - sc.menu) * Math.min(1, dt * 5); const r = S.room;
+  T += dt; sc.menu += ((view === 'play' ? 0 : 1) - sc.menu) * Math.min(1, dt * 5); const r = S.room;
   if (view === 'play' && r) {
     ev.sync(); if (!ev.duel && !ev.chest) sab.step(dt); if (phase === 'play' && !ev.chest) sab.now === 'hielo' && !ev.duel ? fish.show(dt, T) : fish.step(dt, T); if (ammo && !R.ranking(r).some(p => p.id !== S.id && (p.on || p.bot))) ammo = null; ev.frame(dt, T); drawAmmo(); hud();
     const s = Math.ceil(r.left); if (s !== secs) { secs = s; $('time').textContent = phase === 'count' ? '' : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('hurry', phase === 'play' && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 ? '' : s; if (s <= 3) A.count(s); } else { $('big').textContent = ''; if (s <= 10 && phase === 'play') A.hurry(s); } }
