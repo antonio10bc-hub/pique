@@ -76,7 +76,7 @@ function render(r) {
     if (r.players.length > count) !editing && ($('list').scrollTop = 1e4); count = r.players.length;   // que se vea al que acaba de entrar
   }
   if (me) sc.rod(me.color); sc.sea(r.sea);
-  $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
+  $('board').innerHTML = R.ranking(r).filter((p, i, L) => L.length <= 10 || i < 8 || p.id === S.id).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
   drawGame();
   if (r.phase === 'end') { const few = seated.length < R.MIN; $('again').hidden = $('tolobby').hidden = !S.host; $('endwait').hidden = S.host; $('again').disabled = few; $('again').textContent = few ? 'Falta otro jugador' : '¡Otra ronda!'; }
 }

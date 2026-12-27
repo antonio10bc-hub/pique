@@ -40,9 +40,10 @@ export function strain(f, hold, pull, force, dt) {
   return f.over >= GRACE;
 }
 export const SABS = Object.keys(CATCH).filter(k => CATCH[k].sab);
-export const COLORS = ['#ff6b57', '#4f9fe8', '#ffcf6e', '#7cc56c', '#b78af0', '#ff9ec4', '#3fc4b4', '#ff9a3c', '#a8b4c4', '#c98a5a'];
-export const MAX = 10, MIN = 2, DURS = [60, 90, 120], SABF = { pocos: .4, normal: 1, muchos: 2.2 };
-const BOTS = ['Boquerón', 'Merluzo', 'Besugo', 'Calamar', 'Percebe', 'Rape', 'Lubina', 'Mero', 'Chipirón'];
+export const COLORS = ['#ff6b57', '#4f9fe8', '#ffcf6e', '#7cc56c', '#b78af0', '#ff9ec4', '#3fc4b4', '#ff9a3c', '#a8b4c4', '#c98a5a',
+  '#d4e157', '#8c9eff', '#f48fb1', '#80deea', '#bcaaa4', '#ffab91', '#aed581', '#ce93d8', '#ffe082', '#90a4ae'];
+export const MAX = 20, MIN = 2, DURS = [60, 90, 120], SABF = { pocos: .4, normal: 1, muchos: 2.2 };
+const BOTS = ['Boquerón', 'Merluzo', 'Besugo', 'Calamar', 'Percebe', 'Rape', 'Lubina', 'Mero', 'Chipirón', 'Sardina', 'Pulpo', 'Gamba', 'Atún', 'Cangrejo', 'Anchoa', 'Salmonete', 'Caballa', 'Dorada', 'Mejillón', 'Jurel'];
 
 export const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Pescador';
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

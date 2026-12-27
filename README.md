@@ -1,9 +1,9 @@
 # Pique
 
-Party game de pesca para 2 a 10 jugadores, cada uno en su móvil. Gana quien más puntos saque antes de que acabe el tiempo. Entre los peces hay sabotajes: quien pesca uno elige a quién se lo manda.
+Party game de pesca para 2 a 20 jugadores, cada uno en su móvil. Gana quien más puntos saque antes de que acabe el tiempo. Entre los peces hay sabotajes: quien pesca uno elige a quién se lo manda.
 
 ## Probar
-`npm run dev` y abre `http://localhost:8137`. En `sim.html` hay una mesa con de 2 a 10 móviles en la misma sala, sin internet (`?n=6` para elegir cuántos, `&net=mqtt` para usar los servidores de verdad). El primer móvil es tuyo y los demás los juega un bot tocando la pantalla (`js/pilot.js`); con `&bots` juegan todos solos. `npm test` prueba las reglas.
+`npm run dev` y abre `http://localhost:8137`. En `sim.html` hay una mesa con de 2 a 20 móviles en la misma sala, sin internet (`?n=6` para elegir cuántos, `&net=mqtt` para usar los servidores de verdad). El primer móvil es tuyo y los demás los juega un bot tocando la pantalla (`js/pilot.js`); con `&bots` juegan todos solos. `npm test` prueba las reglas.
 
 Con la tecla **M** se silencia todo, música y sonidos.
 

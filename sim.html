@@ -24,10 +24,10 @@ button{font:inherit;color:inherit;border:0;border-radius:4px;height:38px;padding
 <main id="mesa"></main>
 <script type="module">
 import { createPilot } from './js/pilot.js';
-// Varios móviles en una misma ventana, cada uno con su partida de verdad y todos en la misma sala. El primero es tuyo y los demás los juega un bot (js/pilot.js). sim.html?n=4 (2 a 10). Con &net=mqtt usa los servidores reales.
+// Varios móviles en una misma ventana, cada uno con su partida de verdad y todos en la misma sala. El primero es tuyo y los demás los juega un bot (js/pilot.js). sim.html?n=4 (2 a 20). Con &net=mqtt usa los servidores reales.
 const $ = i => document.getElementById(i), q = new URLSearchParams(location.search), net = q.get('net') === 'mqtt' ? 'mqtt' : 'local', W = 390, H = 844;
-const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema', 'Hugo', 'Iris', 'Juan'], code = Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.random() * 10 | 0]).join(''), ms = [];
-const game = i => ms[i]?.f.contentWindow?.pique, room = () => game(0)?.S.room; let want = Math.max(2, Math.min(10, +q.get('n') || 4)), last = 0;
+const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema', 'Hugo', 'Iris', 'Juan', 'Kira', 'Leo', 'Mar', 'Nico', 'Olga', 'Pau', 'Rita', 'Saúl', 'Teo', 'Vera'], code = Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.random() * 10 | 0]).join(''), ms = [];
+const game = i => ms[i]?.f.contentWindow?.pique, room = () => game(0)?.S.room; let want = Math.max(2, Math.min(20, +q.get('n') || 4)), last = 0;
 function add() {
   const i = ms.length, [d, p, dot] = ['m', 'p', 'tap'].map(c => { const e = document.createElement('div'); e.className = c; return e; }), f = document.createElement('iframe'), who = document.createElement('button'), m = { d, p, f, dot, who, bot: i > 0 || q.has('bots'), pilot: null }; who.className = 'who'; who.onclick = () => drive(m, !m.bot); f.title = 'Móvil de ' + NAMES[i]; f.allow = 'autoplay';
   f.src = `./?net=${net}&name=${NAMES[i]}` + (i ? `&auto=1&sala=${code}` : `&crear=${code}`); p.append(f, dot); d.append(p, who); $('mesa').append(d); ms.push(m); drive(m, m.bot); last = performance.now();
@@ -47,7 +47,7 @@ function tick() {   // entran de uno en uno: el primero crea la sala y los demá
   const r = room(), inn = r ? r.players.filter(p => p.on || p.bot).length : 0, on = game(0)?.A.on !== false; $('num').textContent = want + ' móviles'; $('less').disabled = want <= 2; $('more').disabled = want >= 10;
   $('go').disabled = inn < want; $('go').textContent = !r || r.phase === 'lobby' ? 'Empezar partida' : 'Empezar de nuevo'; $('st').textContent = inn < want ? `Entrando… ${inn} de ${want}` : `Sala ${code}`; $('snd').textContent = on ? 'Silenciar (M)' : 'Activar sonido (M)';
 }
-const set = n => { want = Math.max(2, Math.min(10, n)); q.set('n', want); history.replaceState(null, '', '?' + q); tick(); layout(); };
+const set = n => { want = Math.max(2, Math.min(20, n)); q.set('n', want); history.replaceState(null, '', '?' + q); tick(); layout(); };
 $('less').onclick = () => set(want - 1); $('more').onclick = () => set(want + 1); $('go').onclick = () => { game(0).act.start(); };
 const mute = () => { const w = ms[0]?.f.contentWindow; w?.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'm' })); tick(); };   // el resto se entera por el almacenamiento
 $('snd').onclick = mute; addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey) mute(); });

@@ -15,7 +15,7 @@ export function createFinal(sc, A, rank, ready = () => {}) {
   const to = s => { stage = box.dataset.s = s; t = 0; };
   function count() {   // en el orden de la sala, para no chivar quién gana
     to('count'); shown = -1; len = top() ? Math.min(TICKS, .8 + top() * .13) : .4; $('win').textContent = 'Recuento';
-    $('tally').innerHTML = [...L].sort((a, b) => a.at - b.at).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><span>${esc(p.name)}</span><div class="track"><i></i>${FISH}</div><b>0</b></li>`).join('');
+    $('tally').classList.toggle('lleno', L.length > 10); $('tally').innerHTML = [...L].sort((a, b) => a.at - b.at).map(p => `<li class="${p.id === me ? 'me' : ''}" style="--c:${p.color}"><span>${esc(p.name)}</span><div class="track"><i></i>${FISH}</div><b>0</b></li>`).join('');
     rows = [...L].sort((a, b) => a.at - b.at).map((p, i) => ({ p, el: $('tally').children[i], n: 0 }));
   }
   function podium(now) {

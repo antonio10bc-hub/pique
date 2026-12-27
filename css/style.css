@@ -125,3 +125,6 @@ p{margin:0;text-align:center}#net:empty{display:none}#endwait{font:400 21px "Goc
 #pop .face{animation-duration:1.85s}#pop .face .cara{width:92px;height:92px;margin:0 auto}#pop .face small{margin-top:8px}
 @media(max-height:480px) and (orientation:landscape){#caras{top:72px}#ammo.many{width:340px}}
 .many .who:has(em){display:grid;grid-template-columns:9px 1fr;gap:1px 6px;text-align:left}.many .who:has(em) i{grid-row:1/3}.many .who em{margin:0;text-align:left;font-size:11px}
+/* hasta 20 jugadores */
+#tally.lleno{gap:2px}#tally.lleno li{flex-basis:30px}#tally.lleno span{font-size:13px}#tally.lleno b{font-size:14px;line-height:19px}
+.many #ammo-l{max-height:42vh;overflow-y:auto}
