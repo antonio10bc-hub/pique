@@ -10,7 +10,7 @@ export const PASS = { t: '¡Pásalo antes de que explote!', s: `Toca un nombre. 
 // sabotajes que no te paran: se avisan aparte, y debajo sigue diciendo cómo pescar
 export const NOTE = { barco: 'Toca los barcos para hundirlos', temporal: 'Temporal: saca algo para que amaine', gaviota: '¡Viene a robarte!', hielo: 'Mar helado', cangrejo: 'Cangrejo en la caña' };
 // aviso fijo bajo el reloj según el momento de la ronda
-export const STAGE = { calma: 'Calma: solo peces', fiebre: '¡Fiebre! ×2' };
+export const STAGE = { calma: 'Calma: solo peces', fiebre: 'PUNTOS DOBLES' };
 export const note = (k, hits) => NOTE[k] + (HITS[k] ? ` (${Math.min(hits, HITS[k])}/${HITS[k]})` : '');
 // racha de peces seguidos: qué te da ya o qué falta para que dé algo
 export const streak = n => n < 2 ? '' : bonus(n + 1) ? `Racha ${n}: +${bonus(n + 1)}` : `Racha ${n}`;
