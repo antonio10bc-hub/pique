@@ -12,76 +12,77 @@ import { A } from './audio.js';
 import { createFinal, wins } from './final.js';
 import { podiumImage, shareImage } from './compartir.js';
 import { createHelp } from './ayuda.js';
+import { createEditor } from './editor.js';
+import { createMano } from './mano.js';
+import { cab, marca, rico } from './cabeza.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
-const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${esc(big)}<small>${esc(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), 1200); };
+const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${rico(big)}<small>${rico(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), 1200); };
 
 const sc = createScene($('c'));
 let ammo = null, view = 'home', phase = '', secs = -1;
 const fish = createFishing(sc, {
-  cast: () => A.cast(), plop: () => A.plop(), bite: () => { A.bite(); buzz(60); }, hook: () => A.hook(), early: () => pop('¡Antes de tiempo!', 'espera a que se hunda'), miss: () => { Room.act.miss(); A.miss(); pop('Se ha ido', 'toca en cuanto se hunda'); }, holding: () => !!ammo, aside: () => ev.duel || !!ev.globo, pull: p => p && A.strain(), mood: () => S.room ? R.mood(S.room, S.id) : {}, snap: () => { Room.act.snap(); A.snap(); pop('¡Se ha roto el sedal!', 'suelta cuando tire'); },
-  land(k) { const c = R.CATCH[k], y = innerHeight * (innerHeight < 480 ? .5 : .14), pts = R.worth(S.room, S.id, k), run = (Room.mine()?.run || 0) + 1; Room.act.land(k); sab.landed(); if (c.sab) { ammo = k; A.sab(); pop('¡' + c.name + '!', '¡para fastidiar a otro!', undefined, y); drawAmmo(); } else { c.all ? A.sab() : A.land(c.pts); pop(c.pts ? '+' + pts : '¡' + c.name + '!', c.all || c.name + (R.bonus(run) ? `, racha de ${run}` : ''), undefined, y); } },
+  cast: () => { A.cast(); mano.hecho('lanza'); }, plop: () => A.plop(), bite: () => { A.bite(); buzz(60); }, hook: () => { A.hook(); mano.hecho('pica'); }, early: () => pop('¡Antes de tiempo!', 'espera a que se hunda'), miss: () => { Room.act.miss(); A.miss(); pop('Se ha ido', 'toca en cuanto se hunda'); }, holding: () => !!ammo, aside: () => ev.duel || !!ev.globo, pull: p => p && A.strain(), mood: () => S.room ? R.mood(S.room, S.id) : {}, snap: () => { Room.act.snap(); A.snap(); pop('¡Se ha roto el sedal!', 'suelta cuando tire'); },
+  land(k) { mano.hecho('recoge'); const c = R.CATCH[k], y = innerHeight * (innerHeight < 480 ? .5 : .14), pts = R.worth(S.room, S.id, k), run = (Room.mine()?.run || 0) + 1; Room.act.land(k); sab.landed(); if (c.sab) { ammo = k; A.sab(); pop('¡' + c.name + '!', '¡para fastidiar a otro!', undefined, y); drawAmmo(); } else { c.all ? A.sab() : A.land(c.pts); pop(c.pts ? '+' + pts : '¡' + c.name + '!', c.all || c.name + (R.bonus(run) ? `, racha de ${run}` : ''), undefined, y); } },
 });
 const sab = createSabotage(sc, { fishing: fish, A, gull: (n, ok) => Room.act.gull(n, ok), score: () => Room.mine()?.score || 0, saved: (t, s) => { A.ring(); pop(t, s); } });
 const ev = createEvents(sc, { S, A, fishing: fish, sab, send: Room.act.taps, pop });
 const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A.hook(); Room.act.lobby(); }, sal: () => quit(), sure: (b, f) => sure(b, f), buzz, say,
   postal: d => podiumImage({ ...d, mar: sc.photo(), url: location.host }), comparte: img => shareImage(img, '¡Mira cómo ha quedado la pesca en Pique!', location.origin) });
-const feed = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'mine'; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 4200); };
+const feed = (t, bad) => { const li = document.createElement('li'); li.innerHTML = rico(t); if (bad) li.className = 'mine'; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 4200); };
+const de = id => { const p = S.room?.players.find(q => q.id === id); return p ? marca(p) : 'Alguien'; };   // un nombre con su cabeza, para rico()
 let panel = '';
-function fire(to) { if (ev.globo) return Room.act.pass(to); if (!ammo) return; const c = R.CATCH[ammo]; Room.act.attack(to); A.cast(); pop('¡Enviado!', `${c.you} ${S.room.players.find(p => p.id === to)?.name || ''}`); ammo = null; drawAmmo(); }
+function fire(to) { if (ev.globo) return Room.act.pass(to); if (!ammo) return; const c = R.CATCH[ammo]; Room.act.attack(to); A.cast(); pop('¡Enviado!', `${c.you} ${de(to)}`); ammo = null; drawAmmo(); }
 function drawAmmo() {   // a quién: el sabotaje que has pescado o, si lo tienes encima, el pez globo. Solo se rehace si cambia, para no comerse un toque
   const g = ev.globo, on = !!S.room && !ev.duel && !ev.chest && (g || ammo), { all: L, free } = on ? R.targets(S.room, S.id) : { all: [], free: [] }, busy = p => g ? R.isBusy(S.room, p.id) : !free.includes(p), tx = on && (g ? PASS : choose(ammo)), key = on ? [g ? g.id : ammo, ...L.map(p => p.id + p.score + busy(p))].join() : ''; if (key === panel) return; panel = key;
   $('ammo').hidden = !on; if (!on) return; $('ammo').classList.toggle('hot', !!g); $('ammo').classList.toggle('many', L.length > 6); $('ammo-t').textContent = tx.t; $('ammo-s').textContent = tx.s;
-  $('ammo-l').innerHTML = L.map(p => `<button class="btn who" data-to="${esc(p.id)}" style="--c:${p.color}" ${busy(p) ? 'disabled' : ''}><i></i><span>${esc(p.name)}</span>${!g && busy(p) ? '<em>A salvo</em>' : `<b>${p.score}</b>`}</button>`).join('');
+  $('ammo-l').innerHTML = L.map(p => `<button class="btn who" data-to="${esc(p.id)}" style="--c:${p.color}" ${busy(p) ? 'disabled' : ''}><i>${cab(p)}</i><span>${esc(p.name)}</span>${!g && busy(p) ? '<em>A salvo</em>' : `<b>${p.score}</b>`}</button>`).join('');
 }
 // caritas: al recibir un sabotaje puedes contestar una vez, durante unos segundos
-let reply = 0; const answer = id => { const n = S.room.players.find(p => p.id === id)?.name; if (!n) return; $('caras-t').textContent = `Contesta a ${n}`; reply = 7; };
+let reply = 0; const answer = id => { if (!S.room.players.some(p => p.id === id)) return; $('caras-t').innerHTML = `Contesta a ${rico(de(id))}`; reply = 7; };
 $('caras-l').innerHTML = DICE.map((t, i) => `<button data-e="${i}" aria-label="${t}">${cara(i)}</button>`).join('');
 $('caras-l').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b && reply > 0) { reply = 0; A.hook(); Room.act.react(+b.dataset.e); } });
 $('ammo-l').addEventListener('click', e => { const b = e.target.closest('[data-to]'); if (b) fire(b.dataset.to); });
 
 // ---------- pantallas ----------
-let count = 0;
-const waiting = t => { editing = false; $('list').innerHTML = $('durs').innerHTML = $('sabs').innerHTML = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
-function show(v) { view = v; body.dataset.v = v; refresh(); }
+let count = 0, boardKey = '';
+const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('durs').innerHTML = $('sabs').innerHTML = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
+function show(v) { view = v; body.dataset.v = v; refresh(); despierta(); }
+// PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
+let vela = null, pide = false;
+async function despierta() {
+  if (view === 'home') { vela?.release().catch(() => {}); vela = null; return; } if (vela || pide || document.hidden || !navigator.wakeLock) return; pide = true;
+  try { const w = await navigator.wakeLock.request('screen'); w.addEventListener('release', () => { if (vela === w) vela = null; }); vela = w; if (view === 'home') despierta(); } catch {} pide = false;   // sin batería o sin permiso: se queda como siempre
+}
 const chips = (el, list, val, key, txt = x => x) => el.innerHTML = list.map(x => `<button class="chip ${x === val ? 'on' : ''}" data-k="${key}" data-x="${x}" ${S.host ? '' : 'disabled'}>${txt(x)}</button>`).join('');
-// jugadores: tocando tu fila cambias tu nombre. Mientras escribes, tu fila no se toca aunque entre o salga gente
 const LAPIZ = '<svg class="lapiz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
-let editing = false;
-const row = p => { const n = `<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu nombre, ${esc(p.name)}">${n}${LAPIZ}</button>` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
-function drawList(r) {
-  const L = $('list'), keep = editing && L.querySelector('.editing'), i = r.players.findIndex(p => p.id === S.id); if (!keep || i < 0) { L.innerHTML = r.players.map(row).join(''); return; }
-  for (const li of [...L.children]) if (li !== keep) li.remove();
-  keep.insertAdjacentHTML('beforebegin', r.players.slice(0, i).map(row).join('')); keep.insertAdjacentHTML('afterend', r.players.slice(i + 1).map(row).join(''));
-}
-function edit(li) {
-  const me = Room.mine(); if (editing || !me) return; editing = true; A.tick(); li.classList.add('editing');
-  li.innerHTML = `<input maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Tu nombre" value="${esc(me.name)}">`; const n = li.firstChild; n.focus(); n.select();
-  n.onkeydown = e => { if (e.key === 'Enter') endEdit(); if (e.key === 'Escape') endEdit(false); }; n.onblur = () => setTimeout(endEdit, 150);   // la espera deja llegar el toque a lo que se haya pulsado
-}
-function endEdit(ok = true) {   // en blanco o sin cambios se queda como estaba
-  if (!editing) return; const v = $('list').querySelector('.editing input')?.value.trim(); editing = false; const me = Room.mine(); if (!me) return;
-  if (ok && v && R.cleanName(v) !== me.name) { const n = R.cleanName(v); $('name').value = n; try { localStorage.setItem('pique.name', n); } catch {} Room.act.name(n); } else render(S.room);
-  setTimeout(refresh, 400);
-}
+// jugadores: tocando tu fila cambias tu personaje. Hasta que lo abres una vez, un aviso te lo dice
+const VISTO = 'pique.personaje'; let visto = false; try { visto = !!localStorage.getItem(VISTO); } catch {}
+const row = p => { const n = `${cab(p)}<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${yo && !visto ? 'nuevo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu personaje, ${esc(p.name)}">${n}${LAPIZ}</button>${visto ? '' : '<b class="pista" aria-hidden="true">¡Toca y cámbiate!</b>'}` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
+let listKey = ''; const drawList = r => { const h = r.players.map(row).join(''); if (h !== listKey) $('list').innerHTML = listKey = h; };   // si no cambia nada no se toca, para no cortar un toque
+const editor = createEditor($('pj'), {
+  COLORS: R.COLORS, mine: Room.mine, room: () => S.room, look: Room.act.look, snd: k => k === 'abre' ? A.hook() : A.tick(), onClose: () => setTimeout(refresh, 400),
+  name: v => { const n = R.cleanName(v); $('name').value = n; try { localStorage.setItem('pique.name', n); } catch {} Room.act.name(n); },
+});
+const edit = () => { if (phase !== 'lobby' || !Room.mine()) return; visto = true; try { localStorage.setItem(VISTO, 1); } catch {} drawList(S.room); editor.abre(); };
 function render(r) {
   const me = Room.mine(), seated = r.players.filter(p => p.on || p.bot);
   if (r.phase !== phase) { const was = phase; phase = r.phase; onPhase(was); }
   if (r.phase === 'lobby') {
     $('code').textContent = S.code; $('count').textContent = r.players.length;
-    drawList(r);
+    drawList(r); editor.pinta();
     chips($('durs'), R.DURS, r.dur, 'dur', x => x + ' s'); chips($('sabs'), Object.keys(R.SABF), r.sab, 'sab', x => x[0].toUpperCase() + x.slice(1));
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? 'Falta otro jugador' : '¡A jugar!';
-    if (r.players.length > count) !editing && ($('list').scrollTop = 1e4); count = r.players.length;   // que se vea al que acaba de entrar
+    if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   }
   if (me) sc.rod(me.color); sc.sea(r.sea);
-  $('board').innerHTML = R.ranking(r).filter((p, i, L) => L.length <= 10 || i < 8 || p.id === S.id).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
+  const bh = R.ranking(r).filter((p, i, L) => L.length <= 10 || i < 8 || p.id === S.id).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${cab(p)}<span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join(''); if (bh !== boardKey) $('board').innerHTML = boardKey = bh;
   drawGame();
   if (r.phase === 'end') fin.pie();
 }
 function onPhase(was) {
-  if (phase !== 'play') body.dataset.mode = ''; reply = 0; game(false); if (phase !== 'lobby') setTimeout(endEdit);
+  if (phase !== 'play') body.dataset.mode = ''; reply = 0; game(false); if (phase !== 'lobby') editor.cierra(); mano.empieza();
   if (phase !== 'end') fin.para();
   if (phase === 'lobby') { show('lobby'); fish.clear(); sab.clear(); ev.clear(); ammo = null; drawAmmo(); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); show('play'); secs = -1; if (phase === 'count' || was !== 'count') { sab.clear(); ev.clear(); ammo = null; drawAmmo(); fish.begin(S.room.sab, S.room.players.length); if (phase === 'play') pop('¡A pescar!'); $('mode').textContent = ''; mode = ''; } }
@@ -94,8 +95,8 @@ Room.init({
   old: () => update(true),
   net: st => { $('net').textContent = st === 'connected' ? '' : 'Conectando…'; },
   fx(f) {
-    const n = id => S.room.players.find(p => p.id === id)?.name || 'Alguien';
-    if (f.react !== undefined) { if (f.to === S.id) { A.face(f.react); const d = document.createElement('div'); d.className = 'face'; d.innerHTML = `${cara(f.react)}<small>${esc(n(f.from))} ${HACE[f.react]}</small>`; d.style.cssText = `left:${innerWidth / 2}px;top:${innerHeight * .46}px`; $('pop').append(d); setTimeout(() => d.remove(), 1900); } return; }
+    const n = de;
+    if (f.react !== undefined) { if (f.to === S.id) { A.face(f.react); const d = document.createElement('div'); d.className = 'face'; d.innerHTML = `${cara(f.react)}<small>${rico(n(f.from))} ${HACE[f.react]}</small>`; d.style.cssText = `left:${innerWidth / 2}px;top:${innerHeight * .46}px`; $('pop').append(d); setTimeout(() => d.remove(), 1900); } return; }
     const c = R.CATCH[f.k], P = c.prize;
     if (f.grab) { const me = f.to === S.id, my = f.from === S.id; feed(f.saved ? me ? `Espantas la gaviota de ${n(f.from)}` : `${n(f.to)} espanta ${my ? 'tu gaviota' : `la gaviota de ${n(f.from)}`}` : f.got ? `La gaviota ${me ? 'te' : 'le'} roba ${f.got}${me ? '' : ` a ${n(f.to)}`}` : 'La gaviota vuelve sin nada', me && !f.saved);
       if (me) f.saved ? pop('¡Fuera!', 'no te ha robado nada') : pop(f.got ? '−' + f.got : '¡Uf!', f.got ? '¡te ha robado!' : 'no tenías puntos que robar'); else if (my && f.got) pop('+' + f.got, 'tu gaviota ha robado', undefined, innerHeight * .2); return; }
@@ -112,9 +113,9 @@ async function update(odd) {
   if (stale || asking || performance.now() - asked < 8000) return; asking = true; asked = performance.now();
   try { const t = await (await fetch('./js/version.js', { cache: 'no-store' })).text(), n = /'(\w+)'/.exec(t)?.[1]; if (n && n !== V && sessionStorage.getItem('pique.upd') !== n) { stale = n; refresh(); } else if (odd && !S.host && !S.ok) say('El anfitrión tiene una versión antigua: que recargue la página'); } catch {} asking = false;
 }
-function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editing)) { sessionStorage.setItem('pique.upd', stale); stale = false; location.reload(); } }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
-function goHome() { editing = false; settings(false); game(false); fin.para(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
+function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editor.abierto)) { sessionStorage.setItem('pique.upd', stale); stale = false; location.reload(); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { update(); despierta(); } }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
+function goHome() { editor.cierra(false); settings(false); game(false); fin.para(); ev.clear(); fish.clear(); sab.clear(); ammo = null; drawAmmo(); show('home'); sc.sea('dia'); A.play(''); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem('pique.name', n); } catch {} return n; };
@@ -124,7 +125,7 @@ $('create').onclick = () => { if (invite) return $('join').requestSubmit();  A.s
 $('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return say('El código tiene 5 letras o números'); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = () => { A.hook(); Room.act.start(); }; $('bot').onclick = () => { A.plop(); Room.act.bot(); };
-$('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(yo); });
+$('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(); });
 const quit = () => { Room.quit(); phase = ''; goHome(); };
 for (const b of document.querySelectorAll('[data-quit]')) b.onclick = quit;
 const link = () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); return u.href; };
@@ -138,7 +139,7 @@ let gKey = '', qrOf = ''; const sure = (b, f) => { const t = b.textContent; let 
 function game(on) { if (on === !$('game').hidden) return; $('game').hidden = !on; gKey = ''; if (!on) return; fish.release(); $('game').querySelector('.game-in').scrollTop = 0; $('g-end').hidden = !S.host; $('g-code').textContent = S.code; $('g-copy').textContent = 'Copiar enlace'; drawGame(); drawQr(); $('g-x').focus({ preventScroll: true }); }
 function drawGame() {
   if ($('game').hidden || !S.room) return; $('g-end').hidden = !S.host;
-  const h = S.room.players.map(p => `<li class="${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span><b>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</b><small>${p.id === S.hostId ? 'Anfitrión' : p.bot ? 'Bot' : p.on ? 'Jugando' : 'Sin red'}</small></span>${S.host && p.id !== S.id ? `<button class="btn warm" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`).join('');
+  const h = S.room.players.map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${cab(p)}<span><b>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</b><small>${p.id === S.hostId ? 'Anfitrión' : p.bot ? 'Bot' : p.on ? 'Jugando' : 'Sin red'}</small></span>${S.host && p.id !== S.id ? `<button class="btn warm" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`).join('');
   if (h !== gKey) $('g-list').innerHTML = gKey = h;
 }
 function drawQr() {
@@ -156,15 +157,27 @@ addEventListener('storage', e => { if (e.key === 'pique.snd' || e.key === 'pique
 addEventListener('pointerdown', () => A.start()); document.addEventListener('visibilitychange', () => A.hold(document.hidden));
 
 // ---------- mano ----------
-const press = (x, y) => { if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } if (!sab.tap(x, y)) fish.down(x, y); };
-$('c').addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX, e.clientY); }); addEventListener('pointerup', () => fish.release()); addEventListener('pointercancel', () => fish.release()); addEventListener('contextmenu', e => e.preventDefault());
+// la mano que enseña el gesto: qué toca hacer ahora mismo. Las que son «solo tocar» se aprenden al tocar; las demás, cuando sale bien
+const mano = createMano({ clave: 'pique.gestos', veces: { lanza: 2, pica: 2, recoge: 2 }, espera: { lanza: 6, pica: 0, recoge: 2 } }); $('v-play').append(mano.e);
+let gesto = null, presa = null;
+function queHacer() {
+  if (phase !== 'play' || ammo || ev.globo || !$('game').hidden) return null; const w = innerWidth, h = innerHeight, toca = (id, p) => p && { k: 'toca', id, x: p[0], y: p[1], solo: true };
+  if (ev.duel) return toca('duelo', [w / 2, h * .6]); if (ev.chest) return ev.chest === 'end' ? null : toca('cofre', ev.target || [w / 2, h * .55]);
+  if (sab.stop) return sab.now === 'hielo' ? toca('hielo', [w / 2, h * .5]) : sab.broke ? toca('cana', [w / 2, h * .55]) : null; if (sab.target && !['bite', 'fight'].includes(fish.st)) return toca(sab.now, sab.target);
+  const b = sc.bob.position, en = () => sc.toScreen(b.x, b.y, b.z);
+  if (fish.st === 'bite') { const [x, y] = en(); return { k: 'manten', id: 'pica', x, y }; } if (fish.st === 'fight') { const [x, y] = en(); return fish.pull ? null : h < 480 ? { k: 'manten', id: 'recoge', x: w * .22, y: h * .4 } : { k: 'manten', id: 'recoge', x, y }; }
+  if (fish.st !== 'idle') return null; if (!fish.F.includes(presa) || presa.s !== 'swim') presa = fish.F.find(f => f.s === 'swim' && f.al > .5 && f.life > 2); if (!presa) return null;
+  const [x, y] = sc.toScreen(presa.x + Math.sin(presa.a) * 1.6, 0, presa.z + Math.cos(presa.a) * 1.6); return { k: 'toca', id: 'lanza', x: Math.max(40, Math.min(w - 40, x)), y };
+}
+const press = (x, y) => { mano.toca(true); if (gesto?.solo) mano.hecho(gesto.id); if (phase !== 'play' || ev.press(x, y)) return; if (sab.stop) { if (sab.now === 'hielo') fish.release(); sab.tap(x, y); return; } if (!sab.tap(x, y)) fish.down(x, y); };
+$('c').addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX, e.clientY); }); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { fish.release(); mano.toca(false); }); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute();   // M: silencio total, menos al escribir
-  if (e.code === 'Space' && view === 'play' && !e.repeat && $('game').hidden) { e.preventDefault(); press(innerWidth / 2, innerHeight * .5); } }); addEventListener('keyup', e => { if (e.code === 'Space') fish.release(); });
+  if (e.code === 'Space' && view === 'play' && !e.repeat && $('game').hidden) { e.preventDefault(); press(innerWidth / 2, innerHeight * .5); } }); addEventListener('keyup', e => { if (e.code === 'Space') { fish.release(); mano.toca(false); } });
 
-let hudKey = ''; const bar = (el, k) => { el.style.transform = `scaleX(${k})`; };
+let hudKey = '', evKey = ''; const bar = (el, k) => { el.style.transform = `scaleX(${k})`; };
 function hud() { const e = ev.info, q = ev.reto; const c = ev.chest, open = c && c !== 'end'; $('chest').hidden = !open; if (open) { if ($('ch-n').textContent !== '' + c.left) $('ch-n').textContent = c.left; $('ch-l').textContent = c.left === 1 ? 'toque para abrirlo' : 'toques para abrirlo'; $('ch-s').textContent = `Se hunde en ${c.time} s`; bar($('ch-b'), c.k); $('chest').classList.toggle('last', c.left <= 10); }
-  $('ev').hidden = !e; $('reto').hidden = !q || !!c; if (e) { $('ev-t').textContent = e.t; $('ev-b').parentNode.hidden = !e.k; bar($('ev-b'), e.k); $('ev-b').style.background = e.c; $('ev-r').style.background = e.b || 'transparent'; } if (q) { if (hudKey !== q.t) $('reto-t').textContent = hudKey = q.t; bar($('reto-b'), q.k); } }
-let hintKey = '', mode = '';
+  $('ev').hidden = !e; $('reto').hidden = !q || !!c; if (e) { if (evKey !== e.t) $('ev-t').innerHTML = rico(evKey = e.t); $('ev-b').parentNode.hidden = !e.k; bar($('ev-b'), e.k); $('ev-b').style.background = e.c; $('ev-r').style.background = e.b || 'transparent'; } if (q) { if (hudKey !== q.t) $('reto-t').textContent = hudKey = q.t; bar($('reto-b'), q.k); } }
+let hintKey = '', mode = '', tam = '';
 let last = performance.now(), T = 0;
 function frame(dt) {
   T += dt; sc.menu += ((view === 'play' ? 0 : 1) - sc.menu) * Math.min(1, dt * 5); const r = S.room;
@@ -178,7 +191,9 @@ function frame(dt) {
     const rn = phase === 'play' && !ev.chest ? streak(Room.mine()?.run || 0) : ''; if ($('racha').textContent !== rn) { $('racha').textContent = rn; $('racha').hidden = !rn; }
     reply -= dt; $('caras').hidden = !(reply > 0) || phase !== 'play' || ev.duel || !!ev.chest; $('fx').firstElementChild.style.transform = `scaleX(${sab.k})`; $('fight').hidden = st !== 'fight' || sab.stop || !!ev.chest; if (st === 'fight') { $('prog').style.transform = `scaleX(${fish.prog})`; $('ten').style.transform = `scaleX(${fish.ten})`; }
   }
-  sc.frame(dt, T); A.frame(fish.st === 'fight' ? .35 + fish.ten * .65 : 0, sc.storm, sc.cold);
+  mano.frame(gesto = queHacer(), dt); if (sc.lite !== body.classList.contains('lite')) body.classList.toggle('lite', sc.lite);
+  if (view !== 'end' && !editor.abierto || tam !== innerWidth + 'x' + innerHeight) { tam = innerWidth + 'x' + innerHeight; sc.frame(dt, T); }   // con el editor abierto, o tapado por el final, el mar no se pinta
+  A.frame(fish.st === 'fight' ? .35 + fish.ten * .65 : 0, sc.storm, sc.cold);
 }
 function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (dt > 0) frame(dt); }
 requestAnimationFrame(loop);

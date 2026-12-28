@@ -1,18 +1,18 @@
 // FINAL DE PARTIDA, el mismo de Sports Roulette. Una secuencia igual para todos: cartel, recuento, clasificación del último al primero, campeón, lo más destacado y botones.
 // Va con el reloj de la sala (room.after: segundos desde que acabó), así que todos ven lo mismo a la vez y quien recarga entra por donde va.
+import { cab, conCab, marca, rico } from './cabeza.js';
 import { ranking, tied, awards, resumen } from './rules.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), az = (a, b) => a + Math.random() * (b - a);
 const plural = n => `${n} ${n === 1 ? 'pez' : 'peces'}`;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CROWN = '<svg class="mini" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d2b1f" d="M0 0h3v2h1V1h1V0h1v1h1v1h1V0h3v8H0z"/><path fill="#ffcf6e" d="M1 1h1v2h2V2h1V1h1v1h1v1h2V1h1v6H1z"/><path fill="#ff6b57" d="M5 4h1v1H5z"/><path fill="#fff" d="M2 4h1v1H2zM8 4h1v1H8z"/></svg>';
-const FICHA = '<svg class="ficha" viewBox="0 0 12 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c12" d="M3 0h6v1h1v5h1v4h-1v3H2v-3H1V6h1V1h1z"/><path fill="#ffd9b8" d="M3 2h6v4H3z"/><path fill="#7a4526" d="M3 1h6v1H3z"/><path fill="#2a1c12" d="M4 3h1v2H4zM7 3h1v2H7z"/><path fill="var(--c)" d="M2 7h8v2H9v1H3V9H2z"/><path fill="#fff" d="M3 11h2v1H3zM7 11h2v1H7z"/></svg>';
 export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN}${+n}</i>` : '';
 
 // host(): ¿soy el anfitrión? · otra, sal: qué hacen los botones · sure: pide el segundo toque · postal: la imagen para compartir
 export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, comparte, say }) {
   const F = $('v-end'); let v = null;
   const place = (L, p) => 1 + L.filter(q => q.score > p.score).length;
-  const titulo = g => g.length > 1 ? `Empate: ${g.map(p => p.name).join(' y ')}` : g[0].id === me() ? '¡Has ganado!' : `¡Gana ${g[0].name}!`;
+  const titulo = g => g.length > 1 ? `Empate: ${g.map(marca).join(' y ')}` : g[0].id === me() ? '¡Has ganado!' : `¡Gana ${marca(g[0])}!`;
   function guion(L, g, datos, cuentas) {
     const q = [], $$ = s => [...F.querySelectorAll(s)]; let t = 0;
     const en = (dt, f) => { t += dt; q.push([t, f]); }, ve = (id, si) => $(id).hidden = !si, rueda = (top, ya) => $('fRueda').scrollTo({ top, behavior: ya || quieto ? 'auto' : 'smooth' });
@@ -31,7 +31,7 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, compar
     if (g.length) {
       en(1.1, vivo => { $$('.sitio').slice(0, g.length).forEach(s => s.classList.add('duda')); rueda(0); $('fTit').textContent = g.length > 1 ? 'Y en lo más alto…' : 'Y gana…'; if (vivo) A.fin('redoble'); });
       en(1.75, vivo => {
-        $$('.sitio').slice(0, g.length).forEach(s => { s.classList.remove('duda'); s.classList.add('ya', 'campeon'); }); $('fTit').textContent = titulo(g); $('fTit').classList.add('gana'); F.classList.add('fiesta');
+        $$('.sitio').slice(0, g.length).forEach(s => { s.classList.remove('duda'); s.classList.add('ya', 'campeon'); }); $('fTit').innerHTML = rico(titulo(g)); $('fTit').classList.add('gana'); F.classList.add('fiesta');
         if (vivo) { A.fin('campeon'); buzz(g.some(p => p.id === me()) ? [80, 50, 80, 50, 80, 50, 400] : 200); confeti(g); }
       });
       en(3.8, () => {});
@@ -55,17 +55,17 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, compar
     v.foto ||= postal(v.datos).catch(() => null);   // se dibuja ya: al tocar tiene que estar lista
     $('f-foto').onclick = async () => { const f = await v?.foto; if (!f) return say('No se ha podido crear la imagen'); try { if (await comparte(f) === 'saved') say('Imagen guardada'); } catch { say('No se ha podido crear la imagen'); } };
   }
-  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}">${g.includes(p) ? FICHA : ''}<span class="pos">${place(L, p)}</span><span class="nom"><b>${esc(p.name)}</b><small>${plural(p.n)}${wins(p.wins)}</small></span><span class="pts">${p.score}</span></div>`;
+  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}"><span class="pos">${place(L, p)}</span>${cab(p, g.includes(p) ? 'ficha' : '')}<span class="nom"><b>${esc(p.name)}</b><small>${plural(p.n)}${wins(p.wins)}</small></span><span class="pts">${p.score}</span></div>`;
   function empieza(room) {
     para(); const L = ranking(room), g = tied(room), cuentas = resumen(room);
-    const datos = awards(room).map(a => ({ t: a.t, n: L.find(p => p.id === a.id).name, d: a.s }));
+    const datos = awards(room).map(a => ({ t: a.t, p: L.find(p => p.id === a.id), d: a.s }));
     v = { room, t0: performance.now() - (room.after || 0) * 1000, i: 0, pie: false, h: '' };
-    v.datos = { L: L.map(p => ({ ...p, place: place(L, p), peces: plural(p.n) })), prizes: awards(room).map(a => { const p = L.find(q => q.id === a.id); return { ...a, name: p.name, color: p.color }; }) };
+    v.datos = { L: L.map(p => ({ ...p, place: place(L, p), peces: plural(p.n) })), prizes: awards(room).map(a => { const p = L.find(q => q.id === a.id); return { ...a, name: p.name, color: p.color, p }; }) };
     F.className = 'view' + (L.length > 6 ? ' muchos' : '');
     F.innerHTML = `<div class="fEsc" id="fFin"><b>¡Se acabó!</b></div>
       <div class="fEsc" id="fCta" hidden><h2>Así ha ido</h2><div class="fNums">${cuentas.map(([n, a, b]) => `<div class="fNum"><b>${n}</b><span>${esc(n === 1 ? a : b)}</span></div>`).join('')}</div></div>
       <div id="fClas" hidden><div class="fCaja"><div id="fRueda"><h2 id="fTit" aria-live="polite">Clasificación</h2>${L.map(p => `<div class="sitio ${g.includes(p) ? 'oro' : ''}" data-n="${place(L, p)}">${fila(L, p, g)}</div>`).join('')}
-      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${esc(d.n)}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fBar" aria-hidden="true" hidden><i></i></div></div><div id="fPie" hidden></div></div>`;
+      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${conCab(d.p)}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fBar" aria-hidden="true" hidden><i></i></div></div><div id="fPie" hidden></div></div>`;
     $('fRueda').onscroll = barra; alto.disconnect(); alto.observe($('fRueda'));
     v.q = guion(L, g, datos, cuentas); v.reloj = setInterval(paso, 50); paso();
   }

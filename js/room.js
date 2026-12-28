@@ -6,10 +6,11 @@ import { V } from './version.js';
 const Q = new URLSearchParams(location.search), rid = n => Array.from({ length: n }, () => (Math.random() * 36 | 0).toString(36)).join('');
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 const KEY = 'pique.' + (Q.get('name') || '');   // en el simulador cada móvil lleva su nombre
+const LOOK = KEY + '.look', leeLook = () => { try { return JSON.parse(localStorage.getItem(LOOK)) || {}; } catch { return {}; } };   // tu personaje se recuerda para otras salas
 const me = store(KEY + '.me') || { id: 'p' + rid(11), s: rid(24) }; store(KEY + '.me', me);
 
 const net = new RoomNetwork(), keys = new Map(), seen = new Map(), bots = new Map();
-export const S = { id: me.id, room: null, code: '', host: false, ok: false, net: false, name: '', hostId: null };
+export const S = { id: me.id, room: null, code: '', host: false, ok: false, net: false, name: '', hostId: null, look: leeLook() };
 let cb = {}, heard = 0, joinAt = 0, tries = 0, last = 0, beat = 0, made = 0, dirty = false, told = 0;
 export const init = c => { cb = c; setTimeout(() => loadMqtt().catch(() => {}), 1500); setInterval(loop, 100); };
 export const mine = () => S.room?.players.find(p => p.id === S.id);
@@ -19,11 +20,11 @@ const save = () => store(KEY + '.ses', { code: S.code, name: S.name, host: S.hos
 function open() {
   net.connect({ roomCode: S.code, clientId: S.id, secret: me.s, isHost: S.host, onMessage, onStatus: st => { S.net = st === 'connected'; if (S.net) { if (S.host) push(); else ask(); } cb.net?.(st); } });
 }
-const ask = () => { joinAt = performance.now(); net.sendToHost({ type: 'JOIN', v: V, name: S.name }); };
+const ask = () => { joinAt = performance.now(); net.sendToHost({ type: 'JOIN', v: V, name: S.name, look: S.look }); };
 
 export function create(name, code) {
   Object.assign(S, { name: R.cleanName(name), code: code || R.newCode(), host: true, ok: true, hostId: S.id, room: R.newRoom() });
-  keys.clear(); seen.clear(); bots.clear(); made = performance.now(); R.join(S.room, S.id, S.name); open(); push();
+  keys.clear(); seen.clear(); bots.clear(); made = performance.now(); R.join(S.room, S.id, S.name, false, S.look); open(); push();
 }
 export function enter(name, code, back = null) {   // back: copia de la sala, si el anfitrión era yo y he recargado
   Object.assign(S, { name: R.cleanName(name), code, host: false, ok: false, hostId: null, room: back }); heard = performance.now(); tries = 0; open(); save();
@@ -37,6 +38,7 @@ export const act = {
   start: () => { if (S.host && R.start(S.room)) { bots.clear(); push(); } }, lobby: () => { if (S.host) { S.room.phase = 'lobby'; push(); } },
   finish: () => { if (S.host && R.finish(S.room)) push(); },
   name: n => { S.name = R.cleanName(n); const p = mine(); if (!p) return; p.name = S.name; if (S.host) return push(); ask(); save(); cb.state?.(S.room); },   // otro JOIN: el anfitrión cambia el nombre a quien ya está dentro
+  look: a => { const p = mine(); if (!p || S.room.phase !== 'lobby') return; Object.assign(S.look, a); try { localStorage.setItem(LOOK, JSON.stringify(S.look)); } catch {} R.viste(S.room, p, a); if (S.host) return push(); ask(); cb.state?.(S.room); },   // igual, pero con tu personaje
   bot: () => { if (S.host && R.addBot(S.room)) push(); }, kick: id => { if (S.host && id !== S.id) { R.leave(S.room, id); push(); } },
   set: (k, v) => { if (S.host) { S.room[k] = v; push(); } },
 };
@@ -45,7 +47,7 @@ const send = m => S.host ? serve({ ...m, from: S.id }) : net.sendToHost(m);
 
 function serve(m) {   // solo anfitrión
   const r = S.room;
-  if (m.type === 'JOIN') { if (m.v !== V && m.from !== S.id) cb.old?.(); if (!R.join(r, m.from, m.name)) return net.sendToClient(m.from, { type: 'FULL' }); push(); }
+  if (m.type === 'JOIN') { if (m.v !== V && m.from !== S.id) cb.old?.(); if (!R.join(r, m.from, m.name, false, m.look)) return net.sendToClient(m.from, { type: 'FULL' }); push(); }
   else if (m.type === 'CATCH') { if (R.land(r, m.from, m.k, performance.now())) push(); }
   else if (m.type === 'ATTACK') { const f = R.attack(r, m.from, m.to); if (f) { fx(f); push(); botReact(m.from, m.to); } }
   else if (m.type === 'GULL') { const f = R.gullDone(r, m.from, m.n, m.ok); if (f) { fx(f); push(); } }

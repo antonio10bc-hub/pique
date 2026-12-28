@@ -1,12 +1,13 @@
 // EVENTOS en la pantalla de cada jugador: duelo de anzuelos, pez globo, reto de la botella y cofre.
 // Quién gana lo decide el anfitrión (rules.js); aquí solo se dibujan, se cuentan los toques de este móvil y se mandan cada poco.
+import { marca } from './cabeza.js';
 import * as THREE from 'three';
 import { solid, geo } from './models.js';
 import { RAYS } from './scene.js';
 import { CATCH, RETOS, mineOf, worldOf, total } from './rules.js';
 const { sin, cos, min, max, PI } = Math, R = (a, b) => a + Math.random() * (b - a), GOLD = [1, .82, .25];
 export function createEvents(sc, { S, A, fishing, sab, send, pop }) {
-  const V = new THREE.Vector3(), add = m => { m.visible = false; sc.scene.add(m); return m; }, name = id => S.room?.players.find(p => p.id === id)?.name || '', colour = id => S.room?.players.find(p => p.id === id)?.color || '#fff';
+  const V = new THREE.Vector3(), add = m => { m.visible = false; sc.scene.add(m); return m; }, name = id => { const p = S.room?.players.find(p => p.id === id); return p ? marca(p) : ''; }, colour = id => S.room?.players.find(p => p.id === id)?.color || '#fff';
   const hook = add(solid(geo('anzuelo'))), puff = add(solid(geo('globo'))), chest = add(new THREE.Group());
   const lid = solid(geo('tapa')); lid.position.set(0, .24, -.5); chest.add(solid(geo('cofre0')), lid); const rays = add(new THREE.Mesh(geo('rayos'), RAYS)); rays.renderOrder = 2;
   const coins = (n, v) => sc.splash(chest.position.x, chest.position.y + .4, chest.position.z, n, v, GOLD, .1), left = () => max(1, world.need - total(world) - max(0, wo.n - (world.taps[me()] || 0)));   // toques que quedan, contando ya los míos

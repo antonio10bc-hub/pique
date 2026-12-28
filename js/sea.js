@@ -20,7 +20,7 @@ const LIB = `attribute vec2 cell; uniform float uS, uTime, uAmp, uStorm, uFrost;
   float H(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13 + p.y); }
   float V2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(H(i), H(i + vec2(1., 0.)), f.x), mix(H(i + vec2(0., 1.)), H(i + 1.), f.x), f.y); }
   float lace(vec2 p, float t){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y); float d = length(g + .5 + .4 * vec2(sin(t + H(i + g + 40.) * 6.28), cos(t * .8 + H(i + g + 91.) * 6.28)) - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }`;
-const END = down => `vTop = step(.5, normal.y); vF = position.xz + .5; vDn = -position.y; gl_Position = projectionMatrix * viewMatrix * vec4(q.x + position.x * uS, y + position.y * ${down}, q.y + position.z * uS, 1.); }`;
+const END = down => `vec2 P = position.xz; if (normal.x > .5 && q.x > cameraPosition.x) P = -P; vTop = step(.5, normal.y); vF = P + .5; vDn = -position.y; gl_Position = projectionMatrix * viewMatrix * vec4(q.x + P.x * uS, y + position.y * ${down}, q.y + P.y * uS, 1.); }`;
 // agua honda: manchas grandes a varios niveles, con la luz del sol colándose
 const DEEP = LIB + `
   float bed(vec2 q){ return floor((V2(q * .1 + vec2(uTime * .035, -uTime * .02)) * .75 + V2(q * .27 - uTime * .03) * .25) * 7.) ; }
@@ -55,17 +55,20 @@ const FRAG = `uniform float uS; uniform vec3 uLight, uFoam; varying vec3 vC; var
     if (vTop > .5) { float ed = min(min(vF.x, 1. - vF.x), min(vF.y, 1. - vF.y)); c = mix(c * .95, c, smoothstep(.02, .06, ed)); }   // junta entre bloques, muy suave
     gl_FragColor = vec4(c, a); }`;   // en la capa honda alfa 0: el contorno de tinta no toca el agua
 
-const Z0 = -54, Z1 = 7, XM = 60;
+const Z0 = -54, Z1 = 7, XM = 60, CY = 13, CZ = 3, FY = 13 / Math.hypot(13, 10), FZ = 10 / Math.hypot(13, 10);   // hasta dónde llega el mar, y la cámara: dónde está y hacia dónde mira (scene.js)
 export function createSea(scene) {
-  const box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed().attributes, P = [], N = [];   // solo las caras que ve la cámara: tapa, frente y lados
-  for (let i = 0; i < 36; i++) if (box.normal.getY(i) > -.5 && box.normal.getZ(i) > -.5) { P.push(box.position.getX(i), box.position.getY(i) > 0 ? 0 : -1, box.position.getZ(i)); N.push(box.normal.getX(i), box.normal.getY(i), box.normal.getZ(i)); }
-  const layer = (s, vertexShader, more) => {   // columnas del centro hacia fuera: con instanceCount se pinta solo el ancho que cabe
-    const nx = XM / s * 2, a = Math.floor(Z0 / s), nz = Math.ceil(Z1 / s) - a, c = new Float32Array(nx * nz * 2), g = new THREE.InstancedBufferGeometry();
-    for (let i = 0, k = 0; i < nx; i++) for (let j = 0; j < nz; j++) { c[k++] = i % 2 ? -(i + 1) / 2 : i / 2; c[k++] = a + j; }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('cell', new THREE.InstancedBufferAttribute(c, 2));
+  // tapa, frente y un lado: el sombreador pone ese lado mirando a la cámara, que es el único de los dos que se ve. Con índice, cada esquina se calcula una vez
+  const box = new THREE.BoxGeometry(1, 1, 1).attributes, P = [], N = [], I = []; for (const f of [0, 8, 16]) { for (let i = f; i < f + 4; i++) { P.push(box.position.getX(i), box.position.getY(i) > 0 ? 0 : -1, box.position.getZ(i)); N.push(box.normal.getX(i), box.normal.getY(i), box.normal.getZ(i)); } const v = P.length / 3 - 4; I.push(v, v + 2, v + 1, v + 2, v + 3, v + 1); }
+  // Solo se dibujan las columnas que caben en la pantalla. caben(): primero las que se ven jugando y detrás las que añade el vaivén de la cámara en el menú
+  const layer = (s, y0, y1, vertexShader, more) => {
+    const g = new THREE.InstancedBufferGeometry(), nx = XM / s; let n = [0, 0];
+    g.setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader, fragmentShader: FRAG, uniforms: { ...U, uS: { value: s } }, ...more })); m.frustumCulled = false; scene.add(m);
-    return w => { g.instanceCount = nz * Math.min(nx, Math.ceil(w / s) * 2); };
+    return { ve(menu) { g.instanceCount = n[menu ? 1 : 0]; }, caben(ty, tx) {
+      const A = [], B = [], R = []; for (let j = Math.floor(Z0 / s); j < Math.ceil(Z1 / s); j++) { const z = (j + .5) * s - CZ, d = y => (CY - y) * FY - z * FZ, u = y => (y - CY) * FZ - z * FY, lim = y => d(y) * (ty + .09 * tx) + 1; if (!(u(y0) > lim(y0) && u(y1) > lim(y1) || u(y0) < -lim(y0) && u(y1) < -lim(y1))) R.push([j, Math.max(d(y0), d(y1)) * (tx + .09 * ty) + 1]); }
+      for (let k = 0; k < nx * 2; k++) { const i = k % 2 ? -(k + 1) / 2 : k / 2, x = Math.abs((i + .5) * s); for (const [j, w] of R) if (x < w) A.push(i, j); else if (x < w + 2) B.push(i, j); }   // del centro hacia fuera y de lejos a cerca: el agua es translúcida y el orden se nota
+      n = [A.length / 2, (A.length + B.length) / 2]; g.dispose(); g.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(A.concat(B)), 2)); } };
   };
-  const ls = [layer(.6, DEEP), layer(.5, TOP, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })];
-  return { update(cam) { U.uTime.value = W.t; U.uAmp.value = W.amp; const w = Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 40 + 6; for (const f of ls) f(w); } };
+  const ls = [layer(.6, -5.8, -2, DEEP), layer(.5, -3.2, 2.6, TOP, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })];
+  let ty = 0, tx = 0; return { update(cam, menu = true) { U.uTime.value = W.t; U.uAmp.value = W.amp; const a = Math.tan(cam.fov * Math.PI / 360), b = a * cam.aspect; if (a !== ty || b !== tx) { ty = a; tx = b; for (const l of ls) l.caben(a, b); } for (const l of ls) l.ve(menu); } };
 }

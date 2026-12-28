@@ -2,6 +2,7 @@
 // Para añadir un pez o un sabotaje: una línea aquí, su figura en models.js y, si es sabotaje, su efecto en sabotage.js.
 // En el agua solo se ve una silueta. SIZE manda en todo lo que se nota antes de sacarla, para que nada delate qué es:
 // len: largo · need: segundos recogiendo · pull: fuerza con que tira · win: segundos para reaccionar · sp: velocidad
+import { ponAspecto, sanoAspecto } from './aspecto.js';
 export const SIZE = { 1: { len: 1.1, need: .5, pull: 0, win: 1.1, sp: 1.3 }, 2: { len: 1.8, need: 1, pull: .8, win: .95, sp: 1.2 }, 3: { len: 2.6, need: 1.6, pull: 1.1, win: .85, sp: 1.1 }, 4: { len: 3.6, need: 2.4, pull: 1.35, win: .75, sp: 1 } };
 export const CATCH = {   // pts: puntos · w: cuántos hay · sizes: siluetas que puede tener · t: tamaño para los retos (el pez de oro vale para cualquiera)
   sardina: { name: 'Sardina', pts: 1, w: 24, sizes: [1], t: 1, kg: [.1, .3] },
@@ -69,11 +70,13 @@ export const ranking = room => [...room.players].sort((a, b) => b.score - a.scor
 const find = (room, id) => room.players.find(p => p.id === id);
 export const tied = room => { const m = Math.max(...room.players.map(p => p.score)); return m > 0 ? room.players.filter(p => p.score === m) : []; };   // quien gana, o quienes empatan arriba
 
-export function join(room, id, name, bot = false) {
-  const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); return old; }
+// el aspecto de alguien: el color solo si está libre; lo que no valga se ignora
+export function viste(room, p, a) { if (!a || typeof a !== 'object') return; if (COLORS.includes(a.color) && !room.players.some(q => q !== p && q.color === a.color)) p.color = a.color; ponAspecto(p, a); }
+export function join(room, id, name, bot = false, look = null) {
+  const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); if (room.phase === 'lobby') viste(room, old, look); return old; }
   if (room.players.length >= MAX) return null;
   const color = COLORS.find(c => !room.players.some(p => p.color === c)) || COLORS[0];
-  const p = { id, name: cleanName(name), color, score: 0, n: 0, on: true, bot, ammo: null, last: 0, run: 0, safe: 0, foe: null, wins: 0, st: fresh() }; room.players.push(p); return p;
+  const p = { id, name: cleanName(name), color, score: 0, n: 0, on: true, bot, ammo: null, last: 0, run: 0, safe: 0, foe: null, wins: 0, st: fresh() }; room.players.push(p); viste(room, p, look); return p;
 }
 export const addBot = room => { const free = BOTS.filter(b => !room.players.some(p => p.name === b)); return join(room, 'bot-' + Math.random().toString(36).slice(2, 8), free[Math.random() * free.length | 0] || 'Bot', true); };
 export const leave = (room, id) => { room.players = room.players.filter(p => p.id !== id); };
@@ -179,7 +182,7 @@ const saneEv = e => !!e && ['anzuelo', 'globo', 'cofre'].includes(e.k) && [e.id,
 // lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
 export function sane(r) {
   return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && [r.left, r.term, r.rev].every(Number.isFinite) && (r.after === undefined || Number.isFinite(r.after)) && Array.isArray(r.players) && r.players.length <= MAX
-    && r.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && Number.isFinite(p.score) && Number.isFinite(p.n)
+    && r.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && sanoAspecto(p) && Number.isFinite(p.score) && Number.isFinite(p.n)
       && [p.wins, p.run, p.safe].every(v => v === undefined || Number.isFinite(v)) && (p.st === undefined || !!p.st && ['hit', 'got', 'snap', 'kg'].every(f => Number.isFinite(p.st[f]))))
     && Array.isArray(r.gulls) && r.gulls.length < 60 && r.gulls.every(g => !!g && Number.isFinite(g.n) && Number.isFinite(g.left)) && Array.isArray(r.evs) && r.evs.length <= MAX && r.evs.every(saneEv) && Array.isArray(r.evq) && r.evq.length < 60 && (r.reto === null || !!r.reto && Object.hasOwn(RETOS, r.reto.k) && Number.isFinite(r.reto.left));
 }

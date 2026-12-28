@@ -14,7 +14,8 @@
 <meta property="og:title" content="¡Ven a pescar a Pique!"><meta property="og:description" content="Pesca más que nadie y fastidia al resto. Entra con tu móvil, sin instalar nada.">
 <meta property="og:image" content="https://pique-delta.vercel.app/img/enlace.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Un pez globo sobre el mar y el nombre del juego, Pique"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three-160-da11b502.min.js"}}</script>
+<!--pre--><link rel="modulepreload" href="vendor/three-160-da11b502.min.js"><link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/scene.js"><link rel="modulepreload" href="js/sea.js"><link rel="modulepreload" href="js/models.js"><link rel="modulepreload" href="js/mar-temas.js"><link rel="modulepreload" href="js/actors.js"><link rel="modulepreload" href="js/fishing.js"><link rel="modulepreload" href="js/rules.js"><link rel="modulepreload" href="js/aspecto.js"><link rel="modulepreload" href="js/sabotage.js"><link rel="modulepreload" href="js/room.js"><link rel="modulepreload" href="js/network.js"><link rel="modulepreload" href="js/version.js"><link rel="modulepreload" href="js/events.js"><link rel="modulepreload" href="js/cabeza.js"><link rel="modulepreload" href="js/gorros.js"><link rel="modulepreload" href="js/texts.js"><link rel="modulepreload" href="js/caras.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/final.js"><link rel="modulepreload" href="js/compartir.js"><link rel="modulepreload" href="js/ayuda.js"><link rel="modulepreload" href="js/editor.js"><link rel="modulepreload" href="js/mano.js"><!--/pre-->
 </head>
 <body data-v="home">
 <canvas id="c"></canvas>
@@ -67,6 +68,8 @@
   <h2>Invitar</h2><div class="qr"><div id="g-qr"></div><small>Que lo escaneen con la cámara, o que escriban el código <b id="g-code"></b></small><button id="g-copy" class="btn olive">Copiar enlace</button></div>
   <div class="game-out"><button id="g-end" class="btn warm">Terminar la partida</button><button id="g-quit" class="btn warm">Salir de la sala</button></div>
 </div><div class="game-foot"><button id="g-x" class="btn gold big">Volver a pescar</button></div></div></div>
+<!-- Tu personaje: lo monta js/editor.js -->
+<div id="pj" class="overlay" hidden></div>
 <div id="info" class="overlay" hidden><div class="card help" role="dialog" aria-label="Cómo se juega"><button class="help-close" aria-label="Cerrar">✕</button><div class="help-track"></div><div class="help-dots" aria-hidden="true"></div><button class="btn gold big help-next">Siguiente</button></div></div>
 <div id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>

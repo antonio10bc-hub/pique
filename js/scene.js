@@ -8,8 +8,16 @@ THREE.ColorManagement.enabled = false;
 
 export const RAYS = new THREE.MeshBasicMaterial({ vertexColors: true });
 const SHINE = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2e1a00 }), FRONT = ['cangrejo', 'temporal', 'globo', 'botella', 'cofre'], SHOW = { payaso: 1.5, salmon: 2.4, loro: 2.05, luna: 2.6, espada: 3, sardina: 1.35, dorada: 1.9, atun: 2.8, dorado: 1.9, botella: 1.7 };   // de frente, y cuánto ocupan
+// CALIDAD: 0 la buena, 1 y 2 para móviles que no llegan: se pinta más pequeño. Baja sola si los fotogramas van lentos y se recuerda unos días; ?lite=1 fuerza la 2
+const ALTO = [[560, 420], [440, 330], [340, 260]], LENTO = 27, GUARDA = 'pique.calidad', DIAS = 7;
+const recuerda = n => { try { localStorage.setItem(GUARDA, JSON.stringify([n, Date.now()])); } catch {} }, sabida = () => { try { const [n, t] = JSON.parse(localStorage.getItem(GUARDA)); return Date.now() - t < DIAS * 864e5 && ALTO[n] ? n : null; } catch { return null; } };
 const NB = 320, ICE = [[1, 1, 1], [.78, .94, 1], [.6, .85, .96]];
 export function createScene(canvas) {
+  let nivel = new URLSearchParams(location.search).get('lite') ? 2 : sabida() ?? (navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 ? 1 : 0), prev = 0, venia = 0, salta = false, fijo = false, nf = 0, suma = 0, malos = 0, antes = 0;
+  // mide el tiempo real entre fotogramas, de 80 en 80. Un parón largo (cambiar de app) no cuenta
+  const mide = () => { const n = performance.now(), d = n - antes; antes = n; if (d > 250 || fijo) return; suma += d; if (d > 45) malos++; const ahogo = ++nf >= 24 && malos > nf * .8 && !prev && !salta; if (nf < 80 && !ahogo) return; const m = suma / nf; nf = suma = malos = 0; if (salta) { salta = false; return; }
+    if (prev) { if (m > prev * .88) { nivel = venia; fijo = true; recuerda(nivel); api.resize(); return; } prev = 0; }   // si bajar no ha servido (ahorro de batería: 30 fotogramas fijos), se deja como estaba
+    if (m > LENTO && nivel < 2) { venia = nivel; nivel = ahogo ? 2 : nivel + 1; prev = m; salta = true; recuerda(nivel); api.resize(); } };   // si va ahogado no espera: de golpe a la más ligera
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); gl.setPixelRatio(1); gl.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 400); scene.add(cam);
   const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, hemi); sun.color.setHex(0xfff0d0); sun.intensity = 1.7; sun.position.set(-25, 60, 30); hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0xcfe6dc); hemi.intensity = 2.31;
@@ -47,8 +55,8 @@ export function createScene(canvas) {
   const V = new THREE.Vector3(), V2 = new THREE.Vector3(), ray = new THREE.Raycaster(), M = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   let rips = 0, holes = 0, bend = .06, swing = 0, colour = 0xff6b57;
   const api = {
-    THREE, scene, cam, bob, waveH, U, menu: 1, broken: false, storm: 0, cold: 0, shake: 0, push: 0, bare: false, lineTo: null, bend: 0, halfW: 9,
-    resize() { const w = innerWidth, h = innerHeight, H = Math.round(Math.min(h, h > w ? 560 : 420)), X = Math.round(H * w / h); gl.setSize(X, H, false); rt.setSize(X, H); post.uniforms.px.value.set(1 / X, 1 / H); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 66 : 54; cam.updateProjectionMatrix(); api.halfW = Math.min(11, Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 13); rod.position.set(Math.min(1.3, cam.aspect * 1.05), -1.25, -2.3); },
+    THREE, scene, cam, bob, waveH, U, menu: 1, broken: false, storm: 0, cold: 0, get lite() { return nivel > 1; }, shake: 0, push: 0, bare: false, lineTo: null, bend: 0, halfW: 9,
+    resize() { const w = innerWidth, h = innerHeight, H = Math.round(Math.min(h, ALTO[nivel][h > w ? 0 : 1])), X = Math.round(H * w / h); gl.setSize(X, H, false); rt.setSize(X, H); post.uniforms.px.value.set(1 / X, 1 / H); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 66 : 54; cam.updateProjectionMatrix(); api.halfW = Math.min(11, Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 13); rod.position.set(Math.min(1.3, cam.aspect * 1.05), -1.25, -2.3); },
     sea(k) { const t = tema(k); if (t === look) return; const first = !look; look = t; mix = 3; if (first) blend(1); },
     rod(c) { const n = parseInt(c.slice(1), 16); if (n !== colour) paint(colour = n); },
     pick(x, y) { ray.setFromCamera(M.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return ray.ray.intersectPlane(plane, V) ? { x: Math.max(-api.halfW, Math.min(api.halfW, V.x)), z: Math.max(-18, Math.min(-1, V.z)) } : { x: 0, z: -14 }; },
@@ -64,6 +72,7 @@ export function createScene(canvas) {
       const m = solid(geo(k)), b = new THREE.Box3().setFromObject(m).getSize(V2), front = FRONT.includes(k), w = front ? Math.max(b.x, b.y) : Math.max(b.y, b.z, b.x * .6); m.userData.yaw = front ? .25 : k === 'barco' ? 1 : Math.PI / 2 - .35; m.scale.setScalar(Math.min(1.3, (SHOW[k] || 2) / w));
       if (k === 'dorado') { const r = m.userData.rays = new THREE.Mesh(geo('rayos'), RAYS); r.renderOrder = 2; r.position.set(.7, .1, -.1); r.scale.setScalar(.8); m.material = SHINE; m.add(r); } return m; },
     frame(dt, t) {
+      mide();
       if (mix > 0) { mix -= dt; blend(mix > 0 ? Math.min(1, dt * 2.2) : 1); }
       const fz = U.uFrost; fz.value = Math.max(0, Math.min(1, fz.value + dt * (api.cold ? 1.5 : -2.6))); if (!fz.value) for (const h of U.uHole.value) h.z = 0;
       W.t += dt * (1 - fz.value); W.amp += (.42 + api.storm * 1.15 - W.amp) * Math.min(1, dt * 1.6); U.uStorm.value += (api.storm - U.uStorm.value) * Math.min(1, dt * 2);
@@ -81,7 +90,7 @@ export function createScene(canvas) {
       for (const p of P) { o.position.set(p.x, p.y, p.z); o.rotation.set(0, 0, 0); o.scale.setScalar(p.s * Math.max(.2, 1 - p.t * .6)); o.updateMatrix(); bits.setMatrixAt(n, o.matrix); bits.setColorAt(n++, col.setRGB(...p.c)); }
       bits.count = n; bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true;
       actors.frame(dt, t);
-      sea.update(cam); gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(ps, pc);
+      sea.update(cam, m > .001); gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(ps, pc);
     },
   };
   const actors = api.actors = createActors(scene, segs, api, waveH); api.resize(); addEventListener('resize', api.resize); return api;
