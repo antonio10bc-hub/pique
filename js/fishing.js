@@ -4,10 +4,10 @@
 import { CATCH, SIZE, pickKind, nextArrival, strain } from './rules.js';
 const R = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, ZN = -2.5, ZF = -14.5;
 export function createFishing(sc, on) {
-  const F = [], B = sc.bob.position, T3 = sc.THREE, V = new T3.Vector3(), HQ = new T3.Quaternion(), E = new T3.Euler(); const L = { ten: 0, vel: 0, over: 0 }, slack = () => { L.ten = L.vel = L.over = 0; }; let st = 'idle', t = 0, to = null, from = null, cur = null, hold = false, prog = 0, pull = false, pt = 0, sab = 'normal', many = 4, start = null, up = null, next = { wait: 1, n: 1 }, fever = false;
+  const F = [], B = sc.bob.position, T3 = sc.THREE, V = new T3.Vector3(), HQ = new T3.Quaternion(), E = new T3.Euler(); const L = { ten: 0, vel: 0, over: 0 }, slack = () => { L.ten = L.vel = L.over = 0; }; let st = 'idle', t = 0, to = null, from = null, cur = null, hold = false, prog = 0, pull = false, pt = 0, sab = 'normal', many = 4, usa, start = null, up = null, next = { wait: 1, n: 1 }, fever = false;
   const drop = f => { sc.scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); F.splice(F.indexOf(f), 1); };
   function spawn() {   // aparece subiendo del fondo, siempre a la vista
-    const k = pickKind(sab, Math.random, many, on.mood?.()), zs = CATCH[k].sizes, q = SIZE[zs[Math.random() * zs.length | 0]], m = sc.shadow(q.len);
+    const k = pickKind(sab, Math.random, many, on.mood?.(), usa), zs = CATCH[k].sizes, q = SIZE[zs[Math.random() * zs.length | 0]], m = sc.shadow(q.len);
     sc.scene.add(m); F.push({ k, q, m, x: R(-.8, .8) * sc.halfW, z: R(ZF, ZN), a: R(0, TAU), w: R(0, 9), s: 'swim', life: R(9, 15), al: 0 });
   }
   const set = s => { st = s; t = 0; }, turn = (f, w, k) => { f.a += Math.atan2(Math.sin(w - f.a), Math.cos(w - f.a)) * Math.min(1, k); };
@@ -25,7 +25,7 @@ export function createFishing(sc, on) {
   function cast(x, y) { to = sc.pick(x, y); from = sc.tip(V).clone(); if (cur) flee(cur); cur = null; B.copy(from); sc.lineTo = to; sc.swing(); on.cast?.(); set('fly'); }
   return {
     get st() { return st; }, get prog() { return prog; }, get ten() { return L.ten; }, get pull() { return pull; }, F,
-    begin(s, n = 4) { sab = s; many = n; while (F.length) drop(F[0]); cur = null; reset(true); next = { wait: .8, n: 1 }; }, clear() { cur = null; reset(true); while (F.length) drop(F[0]); }, reset() { reset(); }, show, hide(v) { for (const f of F) f.m.visible = !v; if (up) up.m.visible = !v; }, get hold() { return hold; }, get coming() { return !!cur; }, get shown() { return up?.k; },
+    begin(s, n = 4, u) { sab = s; many = n; usa = u; while (F.length) drop(F[0]); cur = null; reset(true); next = { wait: .8, n: 1 }; }, clear() { cur = null; reset(true); while (F.length) drop(F[0]); }, reset() { reset(); }, show, hide(v) { for (const f of F) f.m.visible = !v; if (up) up.m.visible = !v; }, get hold() { return hold; }, get coming() { return !!cur; }, get shown() { return up?.k; },
     down(x, y) {
       hold = true;
       if (st === 'bite') { prog = 0; slack(); pull = false; pt = .5; start = { x: B.x, z: B.z }; on.hook?.(); set('fight'); }

@@ -39,3 +39,9 @@ test('el personaje se guarda en la sala, y nadie roba un color ni cuela valores 
   a.pi = 2; R.start(r); R.join(r, 'a', 'Ana', false, { so: 9 }); assert.equal(a.so, 5, 'en plena partida no cambia');
 });
 test('three a medida: lleva todas las piezas que se usan', async () => { const { usadas, archivo } = await import('../tools/three.mjs'); const { readFileSync } = await import('node:fs'); const s = readFileSync(new URL('../' + archivo(), import.meta.url), 'utf8'), ex = s.slice(s.lastIndexOf('export{')); for (const k of usadas()) assert.match(ex, new RegExp(`\\b${k}\\b`), `falta ${k}: npm run three`); });
+test('solo salen los sabotajes activados en la sala', () => {
+  const r = mk(); assert.deepEqual(r.usa, R.DEFECTO); assert.ok(R.DEFECTO.every(k => R.ELEGIBLES.includes(k))); assert.equal(R.ELEGIBLES.length, 9); for (const k of R.ELEGIBLES) assert.ok(T.WHAT[k], k);
+  const salen = usa => { const s = new Set(); for (let i = 0; i < 20000; i++) s.add(R.pickKind('muchos', Math.random, 4, {}, usa)); return R.ELEGIBLES.filter(k => s.has(k)); };
+  assert.deepEqual(salen(r.usa), R.ELEGIBLES.filter(k => R.DEFECTO.includes(k))); assert.deepEqual(salen([]), []); assert.deepEqual(salen(['globo']), ['globo']);
+  r.usa = []; r.again = true; for (let i = 0; i < 3000; i++) { const b = R.botTurn(r, r.players[0]); assert.ok(R.CATCH[b.k].pts); } assert.ok(R.sane(JSON.parse(JSON.stringify(r)))); r.usa = ['atun']; assert.ok(!R.sane(r));
+});

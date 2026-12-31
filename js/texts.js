@@ -4,8 +4,11 @@ import { CATCH, HITS, bonus } from './rules.js';
 export const WHAT = {
   hielo: 'No podrá pescar hasta que rompa el hielo.', cangrejo: 'Le corta la caña y tendrá que arreglarla.', barco: 'Una flota le tapa el mar hasta que hunda unos cuantos.',
   temporal: 'Le pican menos y tiran más, hasta que saque algo.', gaviota: `Le roba hasta ${CATCH.gaviota.steal} puntos, si no la espanta.`, anzuelo: `Duelo a toques: quien gane le quita ${CATCH.anzuelo.prize} puntos al otro.`, globo: `Si le explota, pierde ${CATCH.globo.prize} puntos.`,
+  botella: `Un reto para todos: el primero que lo cumpla gana ${CATCH.botella.prize} puntos.`, cofre: `Todos a tocar: quien dé el último toque gana ${CATCH.cofre.prize} puntos.`,
 };
 export const choose = k => ({ t: `${CATCH[k].name}: ¿a quién se lo mandas?`, s: `${WHAT[k]} Toca un nombre para seguir pescando.` });
+// lo que dice la mano que enseña el gesto, según lo que toca hacer (queHacer, en app.js)
+export const MANO = { duelo: '¡Toca rápido!', cofre: '¡Toca rápido!', hielo: '¡Rompe el hielo!', cana: '¡Arregla la caña!', gaviota: '¡Espántala!', barco: '¡Húndelo!', lanza: 'Lanza aquí', pica: '¡Toca y no sueltes!', recoge: 'Mantén pulsado', suelta: '¡Suelta!' };
 export const PASS = { t: '¡Pásalo antes de que explote!', s: `Toca un nombre. Si te explota, pierdes ${CATCH.globo.prize} puntos.` };
 // sabotajes que no te paran: se avisan aparte, y debajo sigue diciendo cómo pescar
 export const NOTE = { barco: 'Toca los barcos para hundirlos', temporal: 'Temporal: saca algo para que amaine', gaviota: '¡Viene a robarte!', hielo: 'Mar helado', cangrejo: 'Cangrejo en la caña' };
@@ -22,6 +25,7 @@ export function guide(s) {
   if (s.sab === 'hielo') return ['¡Rompe el hielo a toques!', 'Toca el mar hasta que se rompa todo'];
   if (s.sab === 'cangrejo') return s.cut ? ['¡Toca para arreglar la caña!', 'Cuanto más rápido toques, antes vuelves a pescar'] : ['¡Va a cortarte la caña!', 'Prepárate para arreglarla a toques'];
   if (s.sab === 'gaviota' && !s.cut && !['bite', 'fight'].includes(s.st)) return ['¡Espanta a la gaviota!', `Tócala ${HITS.gaviota} veces antes de que te robe`];
+  if (s.sab === 'barco' && !s.cut && !s.held && !s.globo && !s.coming && ['idle', 'wait'].includes(s.st)) return ['¡Hunde los barcos!', `Toca ${HITS.barco} para que la flota se vaya`];
   if (s.held || s.globo && !['bite', 'fight'].includes(s.st)) return ['', ''];   // lo dice el panel
   switch (s.st) {
     case 'fly': return ['Lanzando…', 'Espera a que el corcho caiga al agua'];

@@ -41,6 +41,8 @@ export function strain(f, hold, pull, force, dt) {
   return f.over >= GRACE;
 }
 export const SABS = Object.keys(CATCH).filter(k => CATCH[k].sab);
+// los que se pueden activar o quitar en la sala, y los que vienen puestos
+export const ELEGIBLES = Object.keys(CATCH).filter(k => CATCH[k].sab || CATCH[k].all), DEFECTO = ['hielo', 'cangrejo', 'barco', 'temporal', 'anzuelo', 'cofre'];
 export const COLORS = ['#ff6b57', '#4f9fe8', '#ffcf6e', '#7cc56c', '#b78af0', '#ff9ec4', '#3fc4b4', '#ff9a3c', '#a8b4c4', '#c98a5a',
   '#d4e157', '#8c9eff', '#f48fb1', '#80deea', '#bcaaa4', '#ffab91', '#aed581', '#ce93d8', '#ffe082', '#90a4ae'];
 export const MAX = 20, MIN = 2, DURS = [60, 90, 120], SABF = { pocos: .4, normal: 1, muchos: 2.2 };
@@ -60,11 +62,11 @@ export const mood = (room, id) => ({ stage: stage(room), luck: luck(room, id) })
 export const MARES = { dia: 'Mar abierto', esmeralda: 'Mar esmeralda', atardecer: 'Atardecer', noche: 'Noche de luna', niebla: 'Mar de niebla' };   // solo cambian el aspecto
 export const nextSea = (was, rnd = Math.random) => { if (!was) return 'dia'; const L = Object.keys(MARES).filter(k => k !== was); return L[rnd() * L.length | 0]; };
 
-export function pickKind(sab = 'normal', rnd = Math.random, n = 4, m = {}) {   // con mucha gente salen menos cosas de las que afectan a toda la sala, para que no se amontonen
-  const f = SABF[sab] ?? 1, u = m.luck || 0, w = k => { const c = CATCH[k]; return c.w * (c.sab ? m.stage === 'calma' ? 0 : f * (1 + u * .5) : c.all ? m.stage ? 0 : Math.min(1, 4 / n) : c.pts > 1 ? 1 + u : 1 - u * .5); }, ks = Object.keys(CATCH); let r = rnd() * ks.reduce((a, k) => a + w(k), 0);
+export function pickKind(sab = 'normal', rnd = Math.random, n = 4, m = {}, usa = ELEGIBLES) {   // usa: los activados en la sala · con mucha gente salen menos cosas de las que afectan a toda la sala, para que no se amontonen
+  const f = SABF[sab] ?? 1, u = m.luck || 0, w = k => { const c = CATCH[k]; return !c.pts && !usa.includes(k) ? 0 : c.w * (c.sab ? m.stage === 'calma' ? 0 : f * (1 + u * .5) : c.all ? m.stage ? 0 : Math.min(1, 4 / n) : c.pts > 1 ? 1 + u : 1 - u * .5); }, ks = Object.keys(CATCH); let r = rnd() * ks.reduce((a, k) => a + w(k), 0);
   for (const k of ks) if ((r -= w(k)) <= 0) return k; return ks[0];
 }
-export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', left: 0, after: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, gulls: [], reto: null, again: false, sea: '' });
+export const newRoom = () => ({ phase: 'lobby', dur: 90, sab: 'normal', usa: [...DEFECTO], left: 0, after: 0, term: 1, rev: 0, players: [], evs: [], evq: [], evn: 0, gulls: [], reto: null, again: false, sea: '' });
 const fresh = () => ({ hit: 0, got: 0, snap: 0, kg: 0, k: '' });   // para los premios: sabotajes hechos y recibidos, sedales rotos y mejor captura
 export const ranking = room => [...room.players].sort((a, b) => b.score - a.score || b.n - a.n);
 const find = (room, id) => room.players.find(p => p.id === id);
@@ -134,7 +136,7 @@ export function tick(room, dt) {   // true cuando cambia de fase
 export function botTurn(room, p, rnd = Math.random) {
   if (p.ammo) { const o = targets(room, p.id).free; return { to: (rnd() < .5 ? o[0] : o[rnd() * o.length | 0])?.id, wait: 2 + rnd() * 2 }; }
   if (rnd() < .12) p.run = 0;   // a ellos también se les escapan
-  const m = mood(room, p.id); return { k: pickKind(room.sab, rnd, room.players.length, m), wait: (3.2 + rnd() * 4) * (m.stage === 'fiebre' ? .55 : 1) };
+  const m = mood(room, p.id); return { k: pickKind(room.sab, rnd, room.players.length, m, room.usa), wait: (3.2 + rnd() * 4) * (m.stage === 'fiebre' ? .55 : 1) };
 }
 // EVENTOS: juegos cortos que lleva el anfitrión. room.evs son los que están en marcha y room.evq los que esperan turno.
 // Nadie está en dos duelos o globos a la vez. El cofre es de toda la sala: espera a que no haya nada más en marcha, y mientras dura se para el reloj. Los toques (taps) los cuenta cada móvil y los manda acumulados.
@@ -181,7 +183,7 @@ const saneEv = e => !!e && ['anzuelo', 'globo', 'cofre'].includes(e.k) && [e.id,
   && (e.k !== 'cofre' || e.need > 0) && (e.k !== 'anzuelo' || [e.a, e.b].every(x => Number.isFinite(e.taps[x])));
 // lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
 export function sane(r) {
-  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && [r.left, r.term, r.rev].every(Number.isFinite) && (r.after === undefined || Number.isFinite(r.after)) && Array.isArray(r.players) && r.players.length <= MAX
+  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && DURS.includes(r.dur) && Object.hasOwn(SABF, r.sab) && Array.isArray(r.usa) && r.usa.length <= ELEGIBLES.length && r.usa.every(k => ELEGIBLES.includes(k)) && [r.left, r.term, r.rev].every(Number.isFinite) && (r.after === undefined || Number.isFinite(r.after)) && Array.isArray(r.players) && r.players.length <= MAX
     && r.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && sanoAspecto(p) && Number.isFinite(p.score) && Number.isFinite(p.n)
       && [p.wins, p.run, p.safe].every(v => v === undefined || Number.isFinite(v)) && (p.st === undefined || !!p.st && ['hit', 'got', 'snap', 'kg'].every(f => Number.isFinite(p.st[f]))))
     && Array.isArray(r.gulls) && r.gulls.length < 60 && r.gulls.every(g => !!g && Number.isFinite(g.n) && Number.isFinite(g.left)) && Array.isArray(r.evs) && r.evs.length <= MAX && r.evs.every(saneEv) && Array.isArray(r.evq) && r.evq.length < 60 && (r.reto === null || !!r.reto && Object.hasOwn(RETOS, r.reto.k) && Number.isFinite(r.reto.left));

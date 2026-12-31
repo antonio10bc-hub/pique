@@ -23,14 +23,16 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/mar-temas.js`: los colores del mar de cada ronda (solo aspecto). `js/compartir.js`: la imagen del podio.
 - Ritmo de la ronda, en `rules.js`: `CALM` (primeros segundos sin sabotajes, solo en la primera ronda de la sala), `FEVER` (últimos, con puntos dobles) y `luck` (ayuda secreta al último).
 - `js/aspecto.js`, `js/gorros.js`: piel, peinado y sombrero de cada jugador, copia literal de Sports Roulette. `js/cabeza.js`: la cabeza que va junto a cada nombre y el muñeco, pintados por código sin 3D; `cab`, `conCab`, `marca` y `rico` sirven para ponerla en cualquier texto. `js/editor.js`: tu personaje, en la sala. Estos cinco archivos, con `js/mano.js`, son los mismos en Cubilete.
-- `js/mano.js`: la mano que enseña el gesto la primera vez y cuando no haces nada. Qué señala lo decide `queHacer` en `app.js`.
+- `js/mano.js`: la mano que enseña el gesto, con su letrero (`MANO` en `texts.js`). Aquí sale siempre que haya algo que hacer y no lo estés haciendo (`ya`). Qué señala lo decide `queHacer` en `app.js`. Lleva `ya`, `t` y `suelta`, que la de Cubilete aún no tiene.
 - **Móviles justos:** `scene.js` baja la calidad sola si va lento y lo recuerda 7 días (`?lite=1` fuerza la más baja). `sea.js` solo dibuja las columnas de agua que caben en pantalla: si cambias la cámara de `scene.js`, cambia también `CY`, `CZ`, `FY` y `FZ`.
 - `vendor/three-160-….min.js` lleva solo las piezas de three que se usan. Si usas una clase nueva, `npm run three` (las pruebas avisan). `vendor/` se guarda un año en el móvil: un archivo que cambia, cambia de nombre.
 - `js/ayuda.js`: el botón «i», con capturas reales en `img/ayuda/` (sus pasos, en `HELP` de `texts.js`). Cubilete usa el mismo archivo.
 - `js/app.js`: pantallas y mando. En plena partida, el engranaje abre la misma hoja que en Maleza (`game`): sonido, jugadores, QR, terminar y salir. En la sala, cada uno cambia su personaje y su nombre tocando su fila (`edit`). `js/audio.js`: todo el sonido, sintetizado: instrumentos, partitura, mar y efectos. Música y sonidos se apagan por separado en Ajustes (`pique.mus` y `pique.snd`).
 
 ## Añadir un sabotaje
-Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto en `FX` (`sabotage.js`) y sus textos en `WHAT` y `NOTE` (`texts.js`). Los que llevan `ev` o `all` no son efectos sino eventos: se abren en `open` y se resuelven en `close` (`rules.js`), y se dibujan en `events.js`.
+En la sala se elige cuáles hay (`room.usa`): uno nuevo aparece solo en la lista, pero apagado si no está en `DEFECTO` (`rules.js`).
+
+Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto en `FX` (`sabotage.js`) y sus textos en `WHAT`, `NOTE` y, si se toca, `MANO` (`texts.js`). Los que llevan `ev` o `all` no son efectos sino eventos: se abren en `open` y se resuelven en `close` (`rules.js`), y se dibujan en `events.js`.
 
 ## Límites de la base
 - Cada móvil cuenta al anfitrión lo que ha pescado. El anfitrión limita la frecuencia, pero no puede comprobar que el pez existiera.

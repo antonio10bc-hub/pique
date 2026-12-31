@@ -3,7 +3,7 @@
 import { CATCH, HITS } from './rules.js';
 import { SNAP, GRAB } from './actors.js';
 export function createSabotage(sc, { fishing, A, gull, score, saved }) {
-  const Q = [], act = sc.actors; let cur = null, left = 0, age = 0, data = 0, done = false, hits = 0;
+  const Q = [], act = sc.actors; let cur = null, left = 0, age = 0, data = 0, done = false, hits = 0, diana = null;   // diana: el barco que señala la mano, siempre el mismo hasta que se hunde o se va
   const FX = {
     hielo: { stop: true, on() { fishing.release(); sc.cold = 1; A.freeze(); },
       tap(x, y) { left -= .38; const p = sc.pick(x, y); sc.crack(p.x, p.z); A.crack(); }, off() { if (sc.cold) sc.shatter(); sc.cold = 0; A.crack(); } },
@@ -17,11 +17,11 @@ export function createSabotage(sc, { fishing, A, gull, score, saved }) {
       tap(x, y) { const g = !done && act.gull; if (!g || fishing.st === 'bite') return false; const q = sc.toScreen(g.x, g.y, g.z); if (Math.hypot(q[0] - x, q[1] - y) > 95) return false; A.crack(); sc.splash(g.x, g.y, g.z, 6, 3, [1, 1, 1], .1); if (++hits >= HITS.gaviota) { done = true; act.gullOut(); A.gull(); left = Math.min(left, 1.3); gull(data, true); } return true; } },
   };
   return {
-    get now() { return cur; }, get broke() { return done; }, get hits() { return hits; }, get target() { if (done || !cur) return null; if (cur === 'gaviota') { const g = act.gull; return g && sc.toScreen(g.x, g.y, g.z); } if (cur === 'barco') { const b = act.boatAt(innerWidth / 2, innerHeight * .5, innerWidth * .45); return b && sc.toScreen(b.x, .5, b.z); } return null; }, get k() { return cur ? left / CATCH[cur].secs : 0; }, get stop() { return !!cur && !!FX[cur].stop; },
+    get now() { return cur; }, get broke() { return done; }, get hits() { return hits; }, get target() { if (done || !cur) return null; if (cur === 'gaviota') { const g = act.gull; return g && sc.toScreen(g.x, g.y, g.z); } if (cur === 'barco') { if (!diana || diana.sink || Math.abs(diana.x) > sc.halfW * .8) diana = act.boatAt(innerWidth / 2, innerHeight * .5, innerWidth * .4); const b = diana; return b && sc.toScreen(b.x, .5, b.z); } return null; }, get k() { return cur ? left / CATCH[cur].secs : 0; }, get stop() { return !!cur && !!FX[cur].stop; },
     hit(k, d = 0) { if (Q.length < 3) Q.push([k, d]); else if (k === 'gaviota') gull(d, false); }, tap(x, y) { return !!cur && !!FX[cur].tap?.(x, y); },
     landed() { if (cur === 'temporal' && !done && age > .5) { done = true; left = Math.min(left, 1.6); saved('¡Amaina!', 'has podido con el temporal'); } },   // sacar algo en pleno temporal lo calma
     cut() { if (!cur) return; const f = FX[cur]; cur = null; f.off?.(); },   // un duelo corta lo que tuvieras encima
     clear() { const was = cur; cur = null; Q.length = 0; if (was) FX[was].off?.(); act.clear(); },
-    step(dt) { if (!cur && Q.length) { [cur, data] = Q.shift(); left = CATCH[cur].secs; age = 0; done = false; hits = 0; FX[cur].on?.(); } if (!cur) return; left -= dt; age += dt; const f = FX[cur]; f.tick?.(Math.max(0, left / CATCH[cur].secs), dt, age); if (left <= 0) { cur = null; f.off?.(); } },
+    step(dt) { if (!cur && Q.length) { [cur, data] = Q.shift(); left = CATCH[cur].secs; age = 0; done = false; hits = 0; diana = null; FX[cur].on?.(); } if (!cur) return; left -= dt; age += dt; const f = FX[cur]; f.tick?.(Math.max(0, left / CATCH[cur].secs), dt, age); if (left <= 0) { cur = null; f.off?.(); } },
   };
 }

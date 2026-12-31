@@ -29,7 +29,7 @@ export function create(name, code) {
 export function enter(name, code, back = null) {   // back: copia de la sala, si el anfitrión era yo y he recargado
   Object.assign(S, { name: R.cleanName(name), code, host: false, ok: false, hostId: null, room: back }); heard = performance.now(); tries = 0; open(); save();
 }
-export function resume() { const s = store(KEY + '.ses'); if (!s || !/^[A-Z0-9]{5}$/.test(s.code)) return false; enter(s.name, s.code, s.host && R.sane(s.room) ? s.room : null); return s; }
+export function resume() { const s = store(KEY + '.ses'); if (!s || !/^[A-Z0-9]{5}$/.test(s.code)) return false; if (s.room) s.room.usa ||= [...R.DEFECTO]; enter(s.name, s.code, s.host && R.sane(s.room) ? s.room : null); return s; }
 export function quit() { net.disconnect(); store(KEY + '.ses', null); Object.assign(S, { room: null, host: false, ok: false, code: '', hostId: null }); }
 
 // lo que hace este jugador
