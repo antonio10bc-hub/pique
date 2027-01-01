@@ -38,7 +38,7 @@
   <div class="sheet">
     <div class="card players"><div class="ch"><span class="micro">Jugadores</span><span class="micro"><b id="count">0</b> de 20</span></div><ul id="list"></ul>
       <div class="acts"><button id="share" class="btn olive">Invitar</button><button id="bot" class="btn warm">Añadir bot</button></div></div>
-    <div class="card opts"><div><span class="micro">Tiempo</span><div id="durs" class="chips"></div></div><div><span class="micro">Sabotajes</span><div id="sabs" class="chips"></div></div><div><span class="micro">Cuáles</span><div class="chips"><button id="cuales" class="chip"></button></div></div></div>
+    <div class="card opts"><div><span class="micro">Tiempo</span><div id="durs" class="chips"></div></div><div><span class="micro">Sabotajes</span><button id="sab-b" class="chip"></button></div></div>
     <div class="go"><button id="start" class="btn gold big">¡A jugar!</button><p id="net"></p></div>
   </div>
 </section>
@@ -60,7 +60,7 @@
   <a id="sobremesa" class="toggle" href="https://sobremesa10bc.es/"><span>Volver a Sobremesa</span><img src="icons/sobremesa.png" alt="" width="34" height="34"></a>
   <button class="btn warm" id="set-x">Cerrar</button></div></div>
 <!-- Qué sabotajes hay en la sala -->
-<div id="sabo" class="overlay" hidden><div class="card game" role="dialog" aria-label="Sabotajes de la sala"><div class="game-in"><h2>Sabotajes</h2><p id="s-nota">Los elige el anfitrión</p><div id="s-list"></div></div><div class="game-foot"><button id="s-x" class="btn gold big">Listo</button></div></div></div>
+<div id="sabo" class="overlay" hidden><div class="card game" role="dialog" aria-label="Sabotajes de la sala"><div class="game-in"><h2>Sabotajes</h2><p id="s-nota">Los elige el anfitrión</p><div id="sabs" class="chips" role="group" aria-label="Cuántos salen"></div><div id="s-list"></div></div><div class="game-foot"><button id="s-x" class="btn gold big">Listo</button></div></div></div>
 <!-- Ajustes en plena partida: la misma hoja que en Maleza -->
 <div id="game" class="overlay" hidden><div class="card game" role="dialog" aria-label="Ajustes de la partida"><div class="game-in">
   <h2>Ajustes</h2>

@@ -71,6 +71,21 @@ export function createScene(canvas) {
     tipColour: () => colour, shadow, item(k) {   // lo que se enseña al pescarlo: cada pez a su tamaño, y siempre dentro de un móvil
       const m = solid(geo(k)), b = new THREE.Box3().setFromObject(m).getSize(V2), front = FRONT.includes(k), w = front ? Math.max(b.x, b.y) : Math.max(b.y, b.z, b.x * .6); m.userData.yaw = front ? .25 : k === 'barco' ? 1 : Math.PI / 2 - .35; m.scale.setScalar(Math.min(1.3, (SHOW[k] || 2) / w));
       if (k === 'dorado') { const r = m.userData.rays = new THREE.Mesh(geo('rayos'), RAYS); r.renderOrder = 2; r.position.set(.7, .1, -.1); r.scale.setScalar(.8); m.material = SHINE; m.add(r); } return m; },
+    // foto de cada figura, con su contorno de tinta y sin fondo, para los iconos: { clave: imagen }. Se hacen todas de una vez
+    fotos(L) {
+      const N = 300, F = 120, G = 5, t = new THREE.WebGLRenderTarget(N, N), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, .3, 40), luz = new THREE.DirectionalLight(0xfff0d0, 1.7), cielo = new THREE.HemisphereLight(0xfffaf0, 0xcfe6dc, 2.31), px = new Uint8Array(N * N * 4), out = {};
+      const lienzo = n => { const e = document.createElement('canvas'); e.width = e.height = n; return [e, e.getContext('2d', { willReadFrequently: true })]; };
+      luz.position.set(-25, 60, 30); s.add(luz, cielo); c.position.set(0, 3, 8.5); c.lookAt(0, 0, 0);
+      for (const k of L) {
+        const m = api.item(k); m.rotation.y = m.userData.yaw; s.add(m); gl.setRenderTarget(t); gl.setClearColor(0, 0); gl.clear(); gl.render(s, c); gl.readRenderTargetPixels(t, 0, 0, N, N, px); s.remove(m);
+        const [a, g] = lienzo(N), d = g.createImageData(N, N); let x0 = N, x1 = 0, y0 = N, y1 = 0;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = ((N - 1 - y) * N + x) * 4, j = (y * N + x) * 4; if (!px[i + 3]) continue; for (let q = 0; q < 4; q++) d.data[j + q] = px[i + q]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        g.putImageData(d, 0, 0); const [tinta, h] = lienzo(N); h.drawImage(a, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#452a1f'; h.fillRect(0, 0, N, N);
+        const w = x1 - x0 + 1, v = y1 - y0 + 1, e = (F - G * 2) / Math.max(w, v), [f, p] = lienzo(F), pon = (q, ox, oy) => p.drawImage(q, x0, y0, w, v, (F - w * e) / 2 + ox, (F - v * e) / 2 + oy, w * e, v * e);
+        p.imageSmoothingQuality = 'high'; for (let i = 0; i < 16; i++) pon(tinta, Math.cos(i * Math.PI / 8) * (G - 1), Math.sin(i * Math.PI / 8) * (G - 1)); pon(a, 0, 0); out[k] = f.toDataURL();
+      }
+      gl.setRenderTarget(null); t.dispose(); return out;
+    },
     frame(dt, t) {
       mide();
       if (mix > 0) { mix -= dt; blend(mix > 0 ? Math.min(1, dt * 2.2) : 1); }

@@ -47,7 +47,7 @@ $('ammo-l').addEventListener('click', e => { const b = e.target.closest('[data-t
 
 // ---------- pantallas ----------
 let count = 0, boardKey = '';
-const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('durs').innerHTML = $('sabs').innerHTML = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
+const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('durs').innerHTML = ''; $('sab-b').disabled = true; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
 function show(v) { view = v; body.dataset.v = v; refresh(); despierta(); }
 // PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
 let vela = null, pide = false;
@@ -66,20 +66,29 @@ const editor = createEditor($('pj'), {
   name: v => { const n = R.cleanName(v); $('name').value = n; try { localStorage.setItem('pique.name', n); } catch {} Room.act.name(n); },
 });
 const edit = () => { if (phase !== 'lobby' || !Room.mine()) return; visto = true; try { localStorage.setItem(VISTO, 1); } catch {} drawList(S.room); editor.abre(); };
-// qué sabotajes hay en la sala: los ve cualquiera y los cambia el anfitrión
-const sabRow = k => `<label class="toggle"><span><b>${R.CATCH[k].name}</b><small>${WHAT[k]}</small></span><input type="checkbox" data-usa="${k}"><i></i></label>`, SOLOS = R.ELEGIBLES.filter(k => R.CATCH[k].sab), TODOS = R.ELEGIBLES.filter(k => R.CATCH[k].all);
+// SABOTAJES de la sala: una barra con la foto de cada uno (apagados, casi transparentes). Al abrirla se elige cuántos salen y cuáles. Los ve cualquiera y los cambia el anfitrión
+const foto = k => `<img data-foto="${k}" alt="">`, SOLOS = R.ELEGIBLES.filter(k => R.CATCH[k].sab), TODOS = R.ELEGIBLES.filter(k => R.CATCH[k].all);
+const sabRow = k => `<button class="sab" data-usa="${k}">${foto(k)}<span><b>${R.CATCH[k].name}</b><small>${WHAT[k]}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="si" d="M4 13l5.5 5.5L20 6"/><path class="no" d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+$('sab-b').innerHTML = R.ELEGIBLES.map(k => `<i data-usa="${k}">${foto(k)}</i>`).join('') + LAPIZ;
 $('s-list').innerHTML = `<h3>A quien elijas</h3>${SOLOS.map(sabRow).join('')}<h3>Para toda la sala</h3>${TODOS.map(sabRow).join('')}`;
-function drawSabs() { if ($('sabo').hidden || !S.room) return; for (const c of $('s-list').querySelectorAll('input')) { c.checked = S.room.usa.includes(c.dataset.usa); c.disabled = !S.host; } $('s-nota').hidden = S.host; }
-function sabo(on) { $('sabo').hidden = !on; if (on) { $('s-list').scrollTop = 0; drawSabs(); $('s-x').focus({ preventScroll: true }); } }
-$('cuales').onclick = () => { A.tick(); sabo(true); }; $('s-x').onclick = () => { sabo(false); $('cuales').focus(); }; $('sabo').onclick = e => { if (e.target === $('sabo')) sabo(false); }; addEventListener('keydown', e => { if (e.key === 'Escape') sabo(false); });
-$('s-list').onchange = e => { const k = e.target.dataset.usa; if (!k || !S.host) return; A.tick(); Room.act.set('usa', R.ELEGIBLES.filter(x => x === k ? e.target.checked : S.room.usa.includes(x))); };
+$('sabs').innerHTML = Object.keys(R.SABF).map(x => `<button class="chip" data-x="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('');
+let fotos = false; function ponFotos() { if (fotos) return; fotos = true; try { const F = sc.fotos(R.ELEGIBLES); for (const i of document.querySelectorAll('[data-foto]')) i.src = F[i.dataset.foto]; } catch (e) { console.warn('Sin fotos:', e); } }
+function drawSabs(r) {
+  ponFotos(); $('sab-b').disabled = false; $('sab-b').classList.toggle('ve', !S.host); $('sab-b').setAttribute('aria-label', `${S.host ? 'Cambiar' : 'Ver'} los sabotajes: ${r.sab}, ${r.usa.length} de ${R.ELEGIBLES.length} activados`);
+  for (const e of document.querySelectorAll('[data-usa]')) { const on = r.usa.includes(e.dataset.usa); e.classList.toggle('off', !on); if (e.matches('button')) { e.setAttribute('aria-pressed', on); e.disabled = !S.host; } }
+  for (const b of $('sabs').children) { const on = b.dataset.x === r.sab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = !S.host; } $('s-nota').hidden = S.host;
+}
+function sabo(on) { $('sabo').hidden = !on; if (on) { $('s-list').parentElement.scrollTop = 0; $('s-x').focus({ preventScroll: true }); } }
+$('sab-b').onclick = () => { A.tick(); sabo(true); }; $('s-x').onclick = () => { sabo(false); $('sab-b').focus(); }; $('sabo').onclick = e => { if (e.target === $('sabo')) sabo(false); }; addEventListener('keydown', e => { if (e.key === 'Escape') sabo(false); });
+$('sabs').onclick = e => { const b = e.target.closest('[data-x]'); if (b && S.host) { A.tick(); Room.act.set('sab', b.dataset.x); } };
+$('s-list').onclick = e => { const k = e.target.closest('[data-usa]')?.dataset.usa; if (!k || !S.host) return; A.tick(); Room.act.set('usa', R.ELEGIBLES.filter(x => S.room.usa.includes(x) !== (x === k))); };
 function render(r) {
   const me = Room.mine(), seated = r.players.filter(p => p.on || p.bot);
   if (r.phase !== phase) { const was = phase; phase = r.phase; onPhase(was); }
   if (r.phase === 'lobby') {
     $('code').textContent = S.code; $('count').textContent = r.players.length;
     drawList(r); editor.pinta();
-    chips($('durs'), R.DURS, r.dur, 'dur', x => x + ' s'); chips($('sabs'), Object.keys(R.SABF), r.sab, 'sab', x => x[0].toUpperCase() + x.slice(1)); $('cuales').textContent = `${r.usa.length} de ${R.ELEGIBLES.length} activados`; drawSabs();
+    chips($('durs'), R.DURS, r.dur, 'dur', x => x + ' s'); drawSabs(r);
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? 'Falta otro jugador' : '¡A jugar!';
     if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   }
@@ -132,7 +141,7 @@ $('create').onclick = () => { if (invite) return $('join').requestSubmit();  A.s
 $('join').onsubmit = e => { e.preventDefault(); A.start(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return say('El código tiene 5 letras o números'); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = () => { A.hook(); Room.act.start(); }; $('bot').onclick = () => { A.plop(); Room.act.bot(); };
-$('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(); });
+$('v-lobby').addEventListener('click', e => { const c = e.target.closest('.chip[data-k]'), rm = e.target.closest('[data-rm]'); if (c) { A.tick(); Room.act.set(c.dataset.k, c.dataset.k === 'dur' ? +c.dataset.x : c.dataset.x); } if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(); });
 const quit = () => { Room.quit(); phase = ''; goHome(); };
 for (const b of document.querySelectorAll('[data-quit]')) b.onclick = quit;
 const link = () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); return u.href; };

@@ -30,7 +30,7 @@ En el agua solo se ven siluetas genéricas de cuatro tamaños (`SIZE` en `rules.
 - `js/app.js`: pantallas y mando. En plena partida, el engranaje abre la misma hoja que en Maleza (`game`): sonido, jugadores, QR, terminar y salir. En la sala, cada uno cambia su personaje y su nombre tocando su fila (`edit`). `js/audio.js`: todo el sonido, sintetizado: instrumentos, partitura, mar y efectos. Música y sonidos se apagan por separado en Ajustes (`pique.mus` y `pique.snd`).
 
 ## Añadir un sabotaje
-En la sala se elige cuáles hay (`room.usa`): uno nuevo aparece solo en la lista, pero apagado si no está en `DEFECTO` (`rules.js`).
+En la sala se elige cuáles hay (`room.usa`): uno nuevo aparece solo en la barra y en la lista, con la foto de su figura (`fotos`, en `scene.js`), pero apagado si no está en `DEFECTO` (`rules.js`).
 
 Una línea en `CATCH` (`rules.js`), su figura en `GEO` (`models.js`) su efecto en `FX` (`sabotage.js`) y sus textos en `WHAT`, `NOTE` y, si se toca, `MANO` (`texts.js`). Los que llevan `ev` o `all` no son efectos sino eventos: se abren en `open` y se resuelven en `close` (`rules.js`), y se dibujan en `events.js`.
 
